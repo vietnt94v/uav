@@ -17,7 +17,7 @@ interface Props {
   showRoutes: boolean;
 }
 
-/** Cảnh 3D của map, camera tự do để xem bố cục (chế độ xem map) */
+/** 3D map scene with a free camera to inspect the layout (map view mode) */
 export function MapScene({ map, showRoutes }: Props) {
   return (
     <Canvas shadows dpr={[1, 2]} camera={{ position: [-420, 260, 620], fov: 55, near: 0.5, far: 4000 }}>

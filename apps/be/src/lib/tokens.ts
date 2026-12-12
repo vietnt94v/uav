@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
 
-/** Access token: JWT ngắn hạn, chứa userId trong `sub`. */
+/** Access token: short-lived JWT with the userId in `sub`. */
 export class AccessTokens {
   private readonly key: Uint8Array;
   private readonly ttl: string;
@@ -15,7 +15,7 @@ export class AccessTokens {
     return new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setSubject(userId).setIssuedAt().setExpirationTime(this.ttl).sign(this.key);
   }
 
-  /** Trả về userId, hoặc null nếu token sai/hết hạn. */
+  /** Returns the userId, or null if the token is invalid/expired. */
   async verify(token: string): Promise<string | null> {
     try {
       const { payload } = await jwtVerify(token, this.key, { algorithms: ['HS256'] });
@@ -26,7 +26,7 @@ export class AccessTokens {
   }
 }
 
-/** Refresh token: chuỗi ngẫu nhiên, DB chỉ lưu sha256 của nó. */
+/** Refresh token: a random string; the DB only stores its sha256. */
 export function newRefreshToken(): { token: string; hash: string } {
   const token = randomBytes(32).toString('base64url');
   return { token, hash: hashRefreshToken(token) };

@@ -2,7 +2,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { unauthorized } from '../lib/errors.ts';
 import type { AccessTokens } from '../lib/tokens.ts';
 
-/** Bắt buộc header `Authorization: Bearer <accessToken>`. */
+/** Requires the `Authorization: Bearer <accessToken>` header. */
 export function requireAuth(tokens: AccessTokens): RequestHandler {
   return async (req: Request, _res: Response, next: NextFunction) => {
     const header = req.headers.authorization ?? '';
@@ -15,7 +15,7 @@ export function requireAuth(tokens: AccessTokens): RequestHandler {
   };
 }
 
-/** Lấy userId đã xác thực (chỉ dùng sau requireAuth). */
+/** Get the authenticated userId (only use after requireAuth). */
 export function currentUserId(req: Request): string {
   if (!req.userId) throw unauthorized();
   return req.userId;

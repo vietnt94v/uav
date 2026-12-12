@@ -4,7 +4,7 @@ import type { MapData } from '@uav/shared';
 import { applyInstances, type InstanceSpec } from './instancing.ts';
 import { PALETTE } from './palette.ts';
 
-/** Đường, hồ, bãi đáp: các mặt phẳng sát đất, không va chạm */
+/** Roads, lake, pads: flat planes on the ground, no collision */
 export function Ground({ map }: { map: MapData }) {
   const roadRef = useRef<THREE.InstancedMesh>(null);
   const markRef = useRef<THREE.InstancedMesh>(null);
@@ -15,7 +15,7 @@ export function Ground({ map }: { map: MapData }) {
     for (const r of map.roads) {
       const dx = r.to.x - r.from.x;
       const dz = r.to.z - r.from.z;
-      // Kéo dài thêm nửa bề rộng để các ngã tư liền mạch
+      // Extend by half the width so intersections are seamless
       const len = Math.hypot(dx, dz) + r.width;
       const angle = Math.atan2(dx, dz);
       const cx = (r.from.x + r.to.x) / 2;
@@ -28,7 +28,7 @@ export function Ground({ map }: { map: MapData }) {
         color: hw ? PALETTE.highway : PALETTE.street,
       });
       if (hw) {
-        // Vạch giữa đường đứt khúc
+        // Dashed center line
         const n = Math.floor(len / 12);
         for (let i = 0; i < n; i++) {
           const t = (i + 0.5) / n;
@@ -75,7 +75,7 @@ export function Ground({ map }: { map: MapData }) {
             <circleGeometry args={[p.r * 0.75, 24]} />
             <meshStandardMaterial color="#3a3f47" />
           </mesh>
-          {/* Cột đánh dấu để dễ tìm từ xa */}
+          {/* Marker pole so it is easy to spot from afar */}
           <mesh position-y={4}>
             <cylinderGeometry args={[0.15, 0.15, 8, 6]} />
             <meshBasicMaterial color={p.kind === 'launch' ? PALETTE.padLaunch : PALETTE.padCharge} transparent opacity={0.7} />

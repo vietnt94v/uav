@@ -14,13 +14,13 @@ export interface AppDeps {
   refreshTokenDays: number;
 }
 
-/** Tạo app Express (không listen) để server.ts và test dùng chung. */
+/** Create the Express app (without listening) so server.ts and tests can share it. */
 export function createApp({ db, tokens, refreshTokenDays }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
 
-  // Cho FE (Vite dev server) gọi API từ origin khác
+  // Allow the FE (Vite dev server) to call the API from another origin
   app.use((req, res, next) => {
     res.setHeader('Access-Control-Allow-Origin', req.headers.origin ?? '*');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');

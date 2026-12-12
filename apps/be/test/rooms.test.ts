@@ -9,7 +9,7 @@ describe('rooms', () => {
   });
   after(() => api.close());
 
-  it('luồng đầy đủ: tạo, vào bằng mã, chọn UAV, bắt đầu, tìm UAV', async () => {
+  it('full flow: create, join by code, pick UAV, start, find UAV', async () => {
     const host = await api.register('host1');
     const guest = await api.register('guest1');
 
@@ -21,12 +21,12 @@ describe('rooms', () => {
     assert.equal(room.uavs.length, 5);
     assert.ok(room.uavs.every((u: { controller: string }) => u.controller === 'bot'));
 
-    // Mã mời không phân biệt hoa thường
+    // Invite code is case-insensitive
     const joined = await api.request('POST', '/rooms/join', { token: guest.token, body: { code: room.code.toLowerCase() } });
     assert.equal(joined.status, 200);
     assert.equal(joined.body.members.length, 2);
 
-    // Chưa ai chọn UAV thì không start được
+    // Cannot start before anyone picks a UAV
     const early = await api.request('POST', `/rooms/${room.id}/start`, { token: host.token });
     assert.equal(early.status, 409);
     assert.equal(early.body.error.code, 'NOT_ALL_PICKED');
@@ -36,14 +36,14 @@ describe('rooms', () => {
     const p2 = await api.request('POST', `/rooms/${room.id}/pick`, { token: guest.token, body: { modelId: 'heavy' } });
     const players = p2.body.uavs.filter((u: { controller: string }) => u.controller === 'player');
     assert.equal(players.length, 2);
-    assert.equal(p2.body.uavs.length, 5); // số bot = 5 - số người chơi
+    assert.equal(p2.body.uavs.length, 5); // bots = 5 - players
 
-    // Đổi loại UAV khi phòng còn chờ
+    // Change UAV model while the room is waiting
     const change = await api.request('POST', `/rooms/${room.id}/pick`, { token: guest.token, body: { modelId: 'standard' } });
     const guestUav = change.body.uavs.find((u: { userId: string }) => u.userId === guest.userId);
     assert.equal(guestUav.modelId, 'standard');
 
-    // Chỉ chủ phòng được start
+    // Only the host can start
     assert.equal((await api.request('POST', `/rooms/${room.id}/start`, { token: guest.token })).status, 403);
     const started = await api.request('POST', `/rooms/${room.id}/start`, { token: host.token });
     assert.equal(started.status, 200);
@@ -53,18 +53,18 @@ describe('rooms', () => {
     assert.equal(found.status, 200);
     assert.equal(found.body.id, guestUav.id);
 
-    // Đã start thì không đổi UAV được
+    // Cannot change UAV after start
     const late = await api.request('POST', `/rooms/${room.id}/pick`, { token: guest.token, body: { modelId: 'scout' } });
     assert.equal(late.status, 409);
 
-    // Rời phòng khi đang chơi: UAV rơi tại chỗ
+    // Leaving during a match: the UAV falls in place
     assert.equal((await api.request('POST', `/rooms/${room.id}/leave`, { token: guest.token })).status, 204);
     const after = await api.request('GET', `/rooms/${room.id}`, { token: host.token });
     assert.equal(after.body.uavs.find((u: { id: string }) => u.id === guestUav.id).status, 'fallen');
     assert.equal(after.body.members.length, 1);
   });
 
-  it('phòng tối đa 5 người', async () => {
+  it('room holds at most 5 players', async () => {
     const host = await api.register('host2');
     const room = (await api.request('POST', '/rooms', { token: host.token, body: {} })).body;
     for (let i = 0; i < 4; i++) {
@@ -77,7 +77,7 @@ describe('rooms', () => {
     assert.equal(res.body.error.code, 'ROOM_FULL');
   });
 
-  it('không vào 2 phòng cùng lúc; rời phòng đang chờ thì UAV trả lại cho bot và chuyển chủ phòng', async () => {
+  it('cannot join 2 rooms at once; leaving a waiting room returns the UAV to bots and transfers host', async () => {
     const a = await api.register('roomA');
     const b = await api.register('roomB');
     const roomA = (await api.request('POST', '/rooms', { token: a.token, body: {} })).body;
@@ -99,13 +99,13 @@ describe('rooms', () => {
     const mine = await api.request('GET', '/me/room', { token: a.token });
     assert.equal(mine.body, null);
 
-    // Người cuối rời thì phòng kết thúc
+    // Room finishes when the last player leaves
     await api.request('POST', `/rooms/${roomA.id}/leave`, { token: b.token });
     const { rows } = await api.db.query('SELECT status FROM rooms WHERE id = $1', [roomA.id]);
     assert.equal(rows[0].status, 'finished');
   });
 
-  it('người ngoài không xem được phòng; chỉ chủ phòng được hủy', async () => {
+  it('outsiders cannot view the room; only the host can delete it', async () => {
     const host = await api.register('host3');
     const other = await api.register('other3');
     const room = (await api.request('POST', '/rooms', { token: host.token, body: {} })).body;

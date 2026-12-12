@@ -10,15 +10,15 @@ import { seedStatic } from '../scripts/seed-lib.ts';
 export interface TestApi {
   db: Db;
   request: <T = any>(method: string, path: string, opts?: { body?: unknown; token?: string }) => Promise<{ status: number; body: T }>;
-  /** Đăng ký user mới, trả về token + id */
+  /** Register a new user, returns token + id */
   register: (username: string) => Promise<{ token: string; refreshToken: string; userId: string }>;
   close: () => Promise<void>;
 }
 
-/** Dựng app trên DB test sạch (xóa schema, migrate, seed dữ liệu tĩnh) và chạy ở cổng ngẫu nhiên. */
+/** Start the app on a clean test DB (drop schema, migrate, seed static data) on a random port. */
 export async function setupTestApi(): Promise<TestApi> {
   const config = loadConfig();
-  if (!config.DATABASE_URL.includes('test')) throw new Error('DATABASE_URL của test phải trỏ tới DB có chữ "test"');
+  if (!config.DATABASE_URL.includes('test')) throw new Error('Test DATABASE_URL must point to a DB whose name contains "test"');
   const db = createDb(config.DATABASE_URL);
   await resetSchema(db);
   await migrate(db);
@@ -45,7 +45,7 @@ export async function setupTestApi(): Promise<TestApi> {
 
   const register: TestApi['register'] = async (username) => {
     const res = await request('POST', '/auth/register', { body: { username, password: 'secret123' } });
-    if (res.status !== 201) throw new Error(`register ${username} lỗi: ${JSON.stringify(res.body)}`);
+    if (res.status !== 201) throw new Error(`register ${username} failed: ${JSON.stringify(res.body)}`);
     return { token: res.body.accessToken, refreshToken: res.body.refreshToken, userId: res.body.user.id };
   };
 

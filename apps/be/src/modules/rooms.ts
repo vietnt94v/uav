@@ -9,7 +9,7 @@ import { parse } from '../lib/validate.ts';
 import { currentUserId } from '../middleware/auth.ts';
 
 export const DEFAULT_MAP_ID = 'city-foothill';
-/** Mỗi phòng luôn có đúng số UAV này: người chơi + bot */
+/** Every room always has exactly this many UAVs: players + bots */
 export const UAVS_PER_ROOM = 5;
 
 type RoomStatus = 'waiting' | 'playing' | 'finished';
@@ -67,11 +67,11 @@ const joinSchema = z.object({ code: z.string().trim().length(6) });
 const pickSchema = z.object({ modelId: z.string().min(1) });
 const idParam = z.object({ id: z.uuid() });
 
-// ---------- Truy vấn dùng chung ----------
+// ---------- Shared queries ----------
 
 async function lockRoom(db: Queryable, roomId: string): Promise<RoomRow> {
   const { rows } = await db.query<RoomRow>('SELECT * FROM rooms WHERE id = $1 FOR UPDATE', [roomId]);
-  if (!rows[0]) throw notFound('phòng');
+  if (!rows[0]) throw notFound('room');
   return rows[0];
 }
 
@@ -85,18 +85,18 @@ async function activeMember(db: Queryable, roomId: string, userId: string): Prom
 
 async function requireMember(db: Queryable, roomId: string, userId: string) {
   const m = await activeMember(db, roomId, userId);
-  if (!m) throw forbidden('NOT_MEMBER', 'Bạn không ở trong phòng này');
+  if (!m) throw forbidden('NOT_MEMBER', 'You are not in this room');
   return m;
 }
 
-/** Mỗi người chỉ được ở 1 phòng chưa kết thúc tại 1 thời điểm. */
+/** A user can only be in one unfinished room at a time. */
 async function ensureNotInOtherRoom(db: Queryable, userId: string, exceptRoomId?: string): Promise<void> {
   const { rows } = await db.query<{ code: string }>(
     `SELECT r.code FROM room_members m JOIN rooms r ON r.id = m.room_id
      WHERE m.user_id = $1 AND m.left_at IS NULL AND r.status <> 'finished' AND r.id IS DISTINCT FROM $2`,
     [userId, exceptRoomId ?? null],
   );
-  if (rows[0]) throw conflict('ALREADY_IN_ROOM', `Bạn đang ở phòng ${rows[0].code}, hãy rời phòng đó trước`);
+  if (rows[0]) throw conflict('ALREADY_IN_ROOM', `You are already in room ${rows[0].code}, leave it first`);
 }
 
 async function loadMap(db: Queryable, mapId: string): Promise<MapData> {
@@ -110,13 +110,13 @@ async function modelIds(db: Queryable): Promise<string[]> {
   return rows.map((r) => r.id);
 }
 
-/** Bot số i bay lộ trình thứ i (xoay vòng), xuất phát ở waypoint đầu. */
+/** Bot i flies route i (round-robin), starting at the first waypoint. */
 function botRoute(map: MapData, index: number): { route: Route | null; pos: Vec3 } {
   const route = map.routes[index % Math.max(map.routes.length, 1)] ?? null;
   return { route, pos: route?.waypoints[0] ?? { x: 0, y: 30, z: 0 } };
 }
 
-/** UAV người chơi xuất phát ở bãi cất cánh (launch pad) theo thứ tự UAV. */
+/** Player UAVs start at the launch pads in UAV order. */
 function launchPosition(map: MapData, index: number): Vec3 {
   const pads = map.pads.filter((p) => p.kind === 'launch');
   const pad = pads[index % Math.max(pads.length, 1)];
@@ -137,7 +137,7 @@ export async function roomDetail(db: Queryable, roomId: string) {
     db.query<UavRow>('SELECT * FROM uavs WHERE room_id = $1 ORDER BY code', [roomId]),
   ]);
   const r = room.rows[0];
-  if (!r) throw notFound('phòng');
+  if (!r) throw notFound('room');
   return {
     id: r.id,
     code: r.code,
@@ -165,7 +165,7 @@ export function roomsRouter(db: Db, auth: RequestHandler): Router {
   const router = Router();
   router.use(['/rooms', '/me/room'], auth);
 
-  /** Phòng hiện tại của tôi (null nếu không ở phòng nào). FE dùng khi load lại trang. */
+  /** My current room (null if none). The FE uses it on page reload. */
   router.get('/me/room', async (req, res) => {
     const { rows } = await db.query<{ room_id: string }>(
       `SELECT m.room_id FROM room_members m JOIN rooms r ON r.id = m.room_id
@@ -175,7 +175,7 @@ export function roomsRouter(db: Db, auth: RequestHandler): Router {
     res.json(rows[0] ? await roomDetail(db, rows[0].room_id) : null);
   });
 
-  /** Chủ phòng tạo phòng: sinh mã mời và 5 UAV bot. */
+  /** Host creates a room: generates an invite code and 5 bot UAVs. */
   router.post('/rooms', async (req, res) => {
     const userId = currentUserId(req);
     const { mapId } = parse(createSchema, req.body ?? {});
@@ -184,7 +184,7 @@ export function roomsRouter(db: Db, auth: RequestHandler): Router {
       const map = await loadMap(tx, mapId);
       const models = await modelIds(tx);
 
-      // Thử lại vài lần nếu trùng mã (rất hiếm)
+      // Retry a few times on code collision (very rare)
       let room: RoomRow | undefined;
       for (let attempt = 0; attempt < 5 && !room; attempt++) {
         const { rows } = await tx.query<RoomRow>(
@@ -194,7 +194,7 @@ export function roomsRouter(db: Db, auth: RequestHandler): Router {
         );
         room = rows[0];
       }
-      if (!room) throw new Error('Không sinh được mã phòng');
+      if (!room) throw new Error('Failed to generate a room code');
 
       for (let i = 0; i < UAVS_PER_ROOM; i++) {
         const { route, pos } = botRoute(map, i);
@@ -210,25 +210,25 @@ export function roomsRouter(db: Db, auth: RequestHandler): Router {
     res.status(201).json(await roomDetail(db, roomId));
   });
 
-  /** Vào phòng bằng mã mời. */
+  /** Join a room by invite code. */
   router.post('/rooms/join', async (req, res) => {
     const userId = currentUserId(req);
     const code = parse(joinSchema, req.body).code.toUpperCase();
     const roomId = await withTransaction(db, async (tx) => {
       const { rows } = await tx.query<{ id: string }>('SELECT id FROM rooms WHERE code = $1', [code]);
-      if (!rows[0]) throw notFound('phòng với mã này');
+      if (!rows[0]) throw notFound('room with this code');
       const room = await lockRoom(tx, rows[0].id);
-      if (room.status === 'finished') throw conflict('ROOM_CLOSED', 'Phòng đã kết thúc');
-      if (await activeMember(tx, room.id, userId)) return room.id; // đã ở trong phòng rồi
+      if (room.status === 'finished') throw conflict('ROOM_CLOSED', 'Room has finished');
+      if (await activeMember(tx, room.id, userId)) return room.id; // already in the room
       await ensureNotInOtherRoom(tx, userId, room.id);
 
       const { rows: cnt } = await tx.query<{ n: number }>(
         'SELECT count(*)::int AS n FROM room_members WHERE room_id = $1 AND left_at IS NULL',
         [room.id],
       );
-      if ((cnt[0]?.n ?? 0) >= room.max_players) throw conflict('ROOM_FULL', 'Phòng đã đủ người');
+      if ((cnt[0]?.n ?? 0) >= room.max_players) throw conflict('ROOM_FULL', 'Room is full');
 
-      // Người từng rời phòng có thể vào lại (UAV cũ không còn là của họ)
+      // Users who left can rejoin (their old UAV is no longer theirs)
       await tx.query(
         `INSERT INTO room_members (room_id, user_id) VALUES ($1, $2)
          ON CONFLICT (room_id, user_id) DO UPDATE SET left_at = NULL, uav_id = NULL, joined_at = now()`,
@@ -245,19 +245,19 @@ export function roomsRouter(db: Db, auth: RequestHandler): Router {
     res.json(await roomDetail(db, id));
   });
 
-  /** Chọn loại UAV: nhận 1 UAV bot và đổi thành UAV của mình. Phòng đang chờ thì được đổi loại. */
+  /** Pick a UAV model: take over a bot UAV and make it yours. The model can be changed while the room is waiting. */
   router.post('/rooms/:id/pick', async (req, res) => {
     const userId = currentUserId(req);
     const { id } = parse(idParam, req.params);
     const { modelId } = parse(pickSchema, req.body);
     await withTransaction(db, async (tx) => {
       const room = await lockRoom(tx, id);
-      if (room.status === 'finished') throw conflict('ROOM_CLOSED', 'Phòng đã kết thúc');
+      if (room.status === 'finished') throw conflict('ROOM_CLOSED', 'Room has finished');
       const member = await requireMember(tx, id, userId);
-      if (!(await modelIds(tx)).includes(modelId)) throw notFound('loại UAV');
+      if (!(await modelIds(tx)).includes(modelId)) throw notFound('UAV model');
 
       if (member.uav_id) {
-        if (room.status !== 'waiting') throw conflict('ALREADY_PICKED', 'Trận đã bắt đầu, không đổi UAV được');
+        if (room.status !== 'waiting') throw conflict('ALREADY_PICKED', 'Match has started, UAV cannot be changed');
         await tx.query('UPDATE uavs SET model_id = $1, updated_at = now() WHERE id = $2', [modelId, member.uav_id]);
         return;
       }
@@ -268,7 +268,7 @@ export function roomsRouter(db: Db, auth: RequestHandler): Router {
         [id],
       );
       const bot = rows[0];
-      if (!bot) throw conflict('NO_UAV_AVAILABLE', 'Không còn UAV trống');
+      if (!bot) throw conflict('NO_UAV_AVAILABLE', 'No UAV available');
       const pos = launchPosition(await loadMap(tx, room.map_id), uavIndex(bot.code));
       await tx.query(
         `UPDATE uavs SET controller = 'player', user_id = $1, model_id = $2, route_id = NULL,
@@ -281,31 +281,31 @@ export function roomsRouter(db: Db, auth: RequestHandler): Router {
     res.json(await roomDetail(db, id));
   });
 
-  /** Chủ phòng bắt đầu trận. Mọi người trong phòng phải chọn UAV trước. */
+  /** Host starts the match. Everyone in the room must pick a UAV first. */
   router.post('/rooms/:id/start', async (req, res) => {
     const userId = currentUserId(req);
     const { id } = parse(idParam, req.params);
     await withTransaction(db, async (tx) => {
       const room = await lockRoom(tx, id);
-      if (room.host_id !== userId) throw forbidden('NOT_HOST', 'Chỉ chủ phòng được bắt đầu');
-      if (room.status !== 'waiting') throw conflict('ROOM_NOT_WAITING', 'Phòng không ở trạng thái chờ');
+      if (room.host_id !== userId) throw forbidden('NOT_HOST', 'Only the host can start the match');
+      if (room.status !== 'waiting') throw conflict('ROOM_NOT_WAITING', 'Room is not waiting');
       const { rows } = await tx.query<{ n: number }>(
         'SELECT count(*)::int AS n FROM room_members WHERE room_id = $1 AND left_at IS NULL AND uav_id IS NULL',
         [id],
       );
-      if ((rows[0]?.n ?? 0) > 0) throw conflict('NOT_ALL_PICKED', 'Còn người chưa chọn UAV');
+      if ((rows[0]?.n ?? 0) > 0) throw conflict('NOT_ALL_PICKED', 'Some players have not picked a UAV');
       await tx.query(`UPDATE rooms SET status = 'playing', started_at = now() WHERE id = $1`, [id]);
-      // Bot bắt đầu bay theo lộ trình; UAV người chơi chờ cất cánh
+      // Bots start flying their routes; player UAVs wait to take off
       await tx.query(`UPDATE uavs SET status = 'flying', updated_at = now() WHERE room_id = $1 AND controller = 'bot'`, [id]);
     });
     res.json(await roomDetail(db, id));
   });
 
   /**
-   * Rời phòng.
-   * - Phòng đang chờ: UAV của mình trả lại cho bot.
-   * - Đang chơi: UAV rơi tại chỗ (status = fallen), giống mất kết nối.
-   * Chủ phòng rời thì chuyển quyền cho người vào sớm nhất; hết người thì phòng kết thúc.
+   * Leave the room.
+   * - Waiting room: your UAV is returned to the bots.
+   * - In a match: the UAV falls in place (status = fallen), like a disconnect.
+   * If the host leaves, host passes to the earliest joined member; when nobody is left the room finishes.
    */
   router.post('/rooms/:id/leave', async (req, res) => {
     const userId = currentUserId(req);
@@ -353,19 +353,19 @@ export function roomsRouter(db: Db, auth: RequestHandler): Router {
     res.status(204).end();
   });
 
-  /** Chủ phòng hủy phòng (xóa phòng và UAV, lịch sử bay vẫn giữ). */
+  /** Host deletes the room (removes the room and UAVs; flight history is kept). */
   router.delete('/rooms/:id', async (req, res) => {
     const userId = currentUserId(req);
     const { id } = parse(idParam, req.params);
     await withTransaction(db, async (tx) => {
       const room = await lockRoom(tx, id);
-      if (room.host_id !== userId) throw forbidden('NOT_HOST', 'Chỉ chủ phòng được hủy phòng');
+      if (room.host_id !== userId) throw forbidden('NOT_HOST', 'Only the host can delete the room');
       await tx.query('DELETE FROM rooms WHERE id = $1', [id]);
     });
     res.status(204).end();
   });
 
-  /** Tìm UAV theo mã (vd UAV-03, không phân biệt hoa thường). */
+  /** Find a UAV by code (e.g. UAV-03, case-insensitive). */
   router.get('/rooms/:id/uavs/:code', async (req, res) => {
     const { id } = parse(idParam, req.params);
     await requireMember(db, id, currentUserId(req));

@@ -12,10 +12,10 @@ const app = createApp({
 });
 
 const server = app.listen(config.PORT, () => {
-  console.log(`uav-be chạy tại http://localhost:${config.PORT}`);
+  console.log(`uav-be running at http://localhost:${config.PORT}`);
 });
 
-// Tắt server gọn gàng khi Ctrl+C
+// Graceful shutdown on Ctrl+C
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
     server.close(() => void db.end().then(() => process.exit(0)));

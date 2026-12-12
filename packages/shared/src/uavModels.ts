@@ -1,6 +1,6 @@
 import type { UavModel, UavModelId } from './types.ts';
 
-/** 3 loại UAV ban đầu. BE seed bảng `uav_models` từ đây. */
+/** The 3 initial UAV models. The BE seeds the `uav_models` table from here. */
 export const UAV_MODELS: Record<UavModelId, UavModel> = {
   scout: {
     id: 'scout',

@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 const scryptAsync = promisify(scrypt) as (pw: string, salt: Buffer, keylen: number) => Promise<Buffer>;
 const KEY_LEN = 64;
 
-/** Hash mật khẩu bằng scrypt (có sẵn trong Node). Định dạng: scrypt$<salt>$<hash> (base64url). */
+/** Hash passwords with scrypt (built into Node). Format: scrypt$<salt>$<hash> (base64url). */
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
   const hash = await scryptAsync(password, salt, KEY_LEN);

@@ -36,7 +36,7 @@ const toFlight = (f: FlightRow) => ({
   avgSpeed: f.avg_speed,
   maxSpeed: f.max_speed,
   maxAlt: f.max_alt,
-  /** Đường bay 2D rút gọn [[x, z], ...] để vẽ thumbnail */
+  /** Simplified 2D flight path [[x, z], ...] for drawing thumbnails */
   pathPreview: f.path_preview,
 });
 
@@ -49,7 +49,7 @@ const idParam = z.object({ id: z.uuid() });
 const FLIGHT_COLUMNS = `id, uav_id, room_id, model_id, uav_code, started_at, ended_at, end_reason,
   distance_m, duration_s, avg_speed, max_speed, max_alt, path_preview`;
 
-/** Lịch sử bay kiểu Strava. Chỉ xem được chuyến bay của chính mình. */
+/** Strava-style flight history. Users can only view their own flights. */
 export function flightsRouter(db: Queryable, auth: RequestHandler): Router {
   const router = Router();
   router.use(['/me/flights', '/me/stats', '/flights'], auth);
@@ -103,15 +103,15 @@ export function flightsRouter(db: Queryable, auth: RequestHandler): Router {
       id,
       currentUserId(req),
     ]);
-    if (!rows[0]) throw notFound('chuyến bay');
+    if (!rows[0]) throw notFound('flight');
     res.json(toFlight(rows[0]));
   });
 
-  /** Toàn bộ điểm của chuyến bay theo thời gian. FE vẽ 2D bằng (x, z), y là độ cao. */
+  /** All flight points over time. The FE draws 2D using (x, z); y is altitude. */
   router.get('/flights/:id/path', async (req, res) => {
     const { id } = parse(idParam, req.params);
     const owner = await db.query('SELECT 1 FROM flights WHERE id = $1 AND user_id = $2', [id, currentUserId(req)]);
-    if (!owner.rowCount) throw notFound('chuyến bay');
+    if (!owner.rowCount) throw notFound('flight');
     const { rows } = await db.query<{ t_ms: number; x: number; y: number; z: number; speed: number; battery: number }>(
       'SELECT t_ms, x, y, z, speed, battery FROM flight_points WHERE flight_id = $1 ORDER BY t_ms',
       [id],

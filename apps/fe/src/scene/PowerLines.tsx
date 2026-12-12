@@ -18,7 +18,7 @@ export function PowerLines({ map }: { map: MapData }) {
       const spread = Math.max(...line.wireOffsets.map(Math.abs)) * 2 + 0.6;
       line.poles.forEach((p, i) => {
         poles.push({ position: [p.x, p.y + line.poleHeight / 2, p.z], scale: [1, line.poleHeight, 1], color: PALETTE.pole });
-        // Xà ngang vuông góc tuyến dây
+        // Cross-arm perpendicular to the line
         const next = line.poles[i + 1] ?? line.poles[i - 1]!;
         const angle = Math.atan2(next.x - p.x, next.z - p.z);
         arms.push({ position: [p.x, p.y + line.poleHeight - 0.5, p.z], scale: [spread, 0.25, 0.25], rotationY: angle, color: PALETTE.pole });
@@ -54,7 +54,7 @@ export function PowerLines({ map }: { map: MapData }) {
         <boxGeometry />
         <meshStandardMaterial flatShading />
       </instancedMesh>
-      {/* Dây mảnh, khó thấy từ xa: đúng ý đồ "bẫy" khi bay dọc quốc lộ */}
+      {/* Thin wires, hard to see from afar: an intentional "trap" when flying along the highway */}
       <lineSegments geometry={wireGeometry}>
         <lineBasicMaterial color={PALETTE.wire} />
       </lineSegments>

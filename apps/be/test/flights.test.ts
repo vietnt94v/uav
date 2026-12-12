@@ -8,13 +8,13 @@ describe('flights', () => {
   let token: string;
   before(async () => {
     api = await setupTestApi();
-    await seedDemo(api.db); // pilot1 có 3 chuyến bay mẫu
+    await seedDemo(api.db); // pilot1 has 3 sample flights
     const login = await api.request('POST', '/auth/login', { body: { username: 'pilot1', password: '123456' } });
     token = login.body.accessToken;
   });
   after(() => api.close());
 
-  it('danh sách có phân trang, mới nhất lên trước', async () => {
+  it('list is paginated, newest first', async () => {
     const res = await api.request('GET', '/me/flights?limit=2', { token });
     assert.equal(res.status, 200);
     assert.equal(res.body.total, 3);
@@ -23,7 +23,7 @@ describe('flights', () => {
     assert.ok(res.body.items[0].pathPreview.length > 0);
   });
 
-  it('chi tiết, đường bay và thống kê', async () => {
+  it('detail, path and stats', async () => {
     const list = await api.request('GET', '/me/flights', { token });
     const id = list.body.items[0].id;
     const detail = await api.request('GET', `/flights/${id}`, { token });
@@ -40,7 +40,7 @@ describe('flights', () => {
     assert.equal(stats.body.crashes, 1);
   });
 
-  it('không xem được chuyến bay của người khác', async () => {
+  it('cannot view flights of other users', async () => {
     const other = await api.register('stranger');
     const list = await api.request('GET', '/me/flights', { token });
     const res = await api.request('GET', `/flights/${list.body.items[0].id}`, { token: other.token });

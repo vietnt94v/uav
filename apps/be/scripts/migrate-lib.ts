@@ -4,7 +4,7 @@ import type pg from 'pg';
 
 const MIGRATIONS_DIR = join(import.meta.dirname, '../db/migrations');
 
-/** Chạy các file .sql trong db/migrations theo thứ tự tên, mỗi file 1 lần (ghi vào bảng schema_migrations). */
+/** Run the .sql files in db/migrations in name order, each once (recorded in the schema_migrations table). */
 export async function migrate(db: pg.Pool, log: (msg: string) => void = () => {}): Promise<void> {
   await db.query(`CREATE TABLE IF NOT EXISTS schema_migrations (
     name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`);
@@ -30,7 +30,7 @@ export async function migrate(db: pg.Pool, log: (msg: string) => void = () => {}
   }
 }
 
-/** Xóa sạch DB (chỉ dùng khi dev/test). */
+/** Wipe the DB (dev/test only). */
 export async function resetSchema(db: pg.Pool): Promise<void> {
   await db.query('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
 }

@@ -1,9 +1,9 @@
 /**
- * Hệ tọa độ (giống Three.js, đơn vị mét):
- * - x: Đông (+) / Tây (-)
- * - y: độ cao so với mặt đất phẳng (0)
- * - z: Nam (+) / Bắc (-)
- * Gốc (0,0,0) ở giữa map.
+ * Coordinate system (same as Three.js, in meters):
+ * - x: East (+) / West (-)
+ * - y: height above the flat ground (0)
+ * - z: South (+) / North (-)
+ * Origin (0,0,0) is at the center of the map.
  */
 export interface Vec3 {
   x: number;
@@ -17,37 +17,37 @@ export interface Vec2 {
 }
 
 export interface MapBounds {
-  /** Chiều rộng theo trục x (m) */
+  /** Width along the x axis (m) */
   width: number;
-  /** Chiều sâu theo trục z (m) */
+  /** Depth along the z axis (m) */
   depth: number;
-  /** Trần bay (m) */
+  /** Flight ceiling (m) */
   ceiling: number;
 }
 
-/** Núi phía Bắc: độ cao tính bằng hàm `terrainHeight` trong terrain.ts */
+/** Northern mountains: height is computed by `terrainHeight` in terrain.ts */
 export interface MountainSpec {
-  /** z nơi núi bắt đầu nhô lên (chân núi) */
+  /** z where the mountains start to rise (foot) */
   footZ: number;
-  /** z nơi núi đạt đỉnh */
+  /** z where the mountains peak */
   peakZ: number;
-  /** Độ cao đỉnh trung bình (m) */
+  /** Average peak height (m) */
   peakHeight: number;
 }
 
 export type BuildingKind = 'tower' | 'office' | 'house' | 'hangar';
 
-/** Tòa nhà: hộp thẳng trục, (x,z) là tâm đáy */
+/** Building: axis-aligned box, (x,z) is the center of the base */
 export interface Building {
   id: string;
   kind: BuildingKind;
   x: number;
   z: number;
-  /** kích thước theo x */
+  /** size along x */
   w: number;
-  /** kích thước theo z */
+  /** size along z */
   d: number;
-  /** chiều cao */
+  /** height */
   h: number;
 }
 
@@ -57,30 +57,30 @@ export interface Tree {
   kind: TreeKind;
   x: number;
   z: number;
-  /** cao độ gốc cây (theo địa hình) */
+  /** elevation of the tree base (follows terrain) */
   baseY: number;
-  /** chiều cao cây */
+  /** tree height */
   h: number;
-  /** bán kính tán */
+  /** canopy radius */
   r: number;
 }
 
 export interface PowerLine {
   id: string;
-  /** Chân các cột điện (y = cao độ mặt đất) */
+  /** Power pole bases (y = ground elevation) */
   poles: Vec3[];
   poleHeight: number;
-  /** Độ lệch các dây so với trục cột, theo hướng vuông góc tuyến (m) */
+  /** Wire offsets from the pole axis, perpendicular to the line (m) */
   wireOffsets: number[];
-  /** Độ võng của dây ở giữa nhịp (m) */
+  /** Wire sag at mid-span (m) */
   sag: number;
-  /** Bán kính va chạm của dây (m), lớn hơn dây thật cho dễ tính */
+  /** Wire collision radius (m), larger than the real wire for simpler math */
   wireRadius: number;
 }
 
 export type RoadKind = 'highway' | 'street';
 
-/** Đoạn đường thẳng, mặt phẳng trên mặt đất (không va chạm) */
+/** Straight road segment, flat on the ground (no collision) */
 export interface Road {
   kind: RoadKind;
   from: Vec2;
@@ -100,7 +100,7 @@ export interface Pad {
   id: string;
   kind: PadKind;
   x: number;
-  /** cao độ mặt bãi (mặt đất hoặc nóc nhà) */
+  /** pad surface elevation (ground or rooftop) */
   y: number;
   z: number;
   r: number;
@@ -129,27 +129,27 @@ export interface MapData {
 
 export type UavModelId = 'scout' | 'standard' | 'heavy';
 
-/** Khớp bảng `uav_models` phía BE (camelCase) */
+/** Matches the BE `uav_models` table (camelCase) */
 export interface UavModel {
   id: UavModelId;
   name: string;
-  /** Khóa để FE chọn hình dáng 3D */
+  /** Key the FE uses to pick the 3D shape */
   meshKey: UavModelId;
   size: { w: number; h: number; d: number };
   colliderRadius: number;
-  /** m/s theo phương ngang */
+  /** horizontal m/s */
   maxSpeed: number;
-  /** m/s theo phương đứng */
+  /** vertical m/s */
   maxClimbRate: number;
   /** rad/s */
   yawRate: number;
   /** m/s² */
   acceleration: number;
-  /** Thời gian bay khi chỉ treo lơ lửng (giây) */
+  /** Flight time when only hovering (seconds) */
   batteryCapacityS: number;
-  /** %/giây khi treo */
+  /** %/second while hovering */
   drainHover: number;
-  /** %/giây thêm khi bay hết tốc độ */
+  /** extra %/second at full speed */
   drainMove: number;
   radarRadius: number;
 }

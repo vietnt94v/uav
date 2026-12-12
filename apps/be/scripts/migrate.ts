@@ -6,7 +6,7 @@ const db = createDb(loadConfig().DATABASE_URL);
 try {
   if (process.argv.includes('--reset')) {
     await resetSchema(db);
-    console.log('Đã xóa sạch schema');
+    console.log('Schema wiped');
   }
   await migrate(db, console.log);
   console.log('Migration xong');

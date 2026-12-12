@@ -1,7 +1,7 @@
 declare global {
   namespace Express {
     interface Request {
-      /** Gắn bởi middleware requireAuth */
+      /** Set by the requireAuth middleware */
       userId?: string;
     }
   }

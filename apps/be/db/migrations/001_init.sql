@@ -1,9 +1,9 @@
--- Schema ban đầu cho UAV simulator.
--- Hệ tọa độ giống packages/shared: x Đông, y độ cao, z Nam (mét).
+-- Initial schema for the UAV simulator.
+-- Same coordinate system as packages/shared: x East, y altitude, z South (meters).
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto; -- gen_random_uuid()
 
--- ===== Tài khoản =====
+-- ===== Accounts =====
 CREATE TABLE users (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   username      text NOT NULL,
@@ -11,25 +11,25 @@ CREATE TABLE users (
   display_name  text NOT NULL,
   created_at    timestamptz NOT NULL DEFAULT now()
 );
--- username không phân biệt hoa thường
+-- username is case-insensitive
 CREATE UNIQUE INDEX users_username_lower_idx ON users (lower(username));
 
 CREATE TABLE refresh_tokens (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id    uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  token_hash text NOT NULL UNIQUE,      -- sha256 của token, không lưu token gốc
+  token_hash text NOT NULL UNIQUE,      -- sha256 of the token, the raw token is never stored
   expires_at timestamptz NOT NULL,
   revoked_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX refresh_tokens_user_idx ON refresh_tokens (user_id);
 
--- ===== Map (dữ liệu tĩnh, sinh từ packages/shared) =====
+-- ===== Maps (static data, generated from packages/shared) =====
 CREATE TABLE maps (
   id         text PRIMARY KEY,
   name       text NOT NULL,
   bounds     jsonb NOT NULL,            -- { width, depth, ceiling }
-  data       jsonb NOT NULL,            -- MapData đầy đủ: nhà, cây, dây điện, núi, bãi đáp
+  data       jsonb NOT NULL,            -- full MapData: buildings, trees, power lines, mountains, pads
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -42,7 +42,7 @@ CREATE TABLE routes (
 );
 CREATE INDEX routes_map_idx ON routes (map_id);
 
--- ===== Loại UAV =====
+-- ===== UAV models =====
 CREATE TABLE uav_models (
   id                 text PRIMARY KEY,
   name               text NOT NULL,
@@ -50,19 +50,19 @@ CREATE TABLE uav_models (
   size               jsonb NOT NULL,    -- { w, h, d }
   collider_radius    real NOT NULL,
   max_speed          real NOT NULL,     -- m/s ngang
-  max_climb_rate     real NOT NULL,     -- m/s đứng
+  max_climb_rate     real NOT NULL,     -- vertical m/s
   yaw_rate           real NOT NULL,     -- rad/s
   acceleration       real NOT NULL,     -- m/s²
   battery_capacity_s real NOT NULL,
   drain_hover        real NOT NULL,     -- %/s
-  drain_move         real NOT NULL,     -- %/s thêm khi bay hết tốc độ
+  drain_move         real NOT NULL,     -- extra %/s at full speed
   radar_radius       real NOT NULL      -- m
 );
 
--- ===== Phòng chơi =====
+-- ===== Game rooms =====
 CREATE TABLE rooms (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  code        text NOT NULL UNIQUE,     -- mã mời 6 ký tự
+  code        text NOT NULL UNIQUE,     -- 6-character invite code
   host_id     uuid NOT NULL REFERENCES users(id),
   map_id      text NOT NULL REFERENCES maps(id),
   status      text NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'playing', 'finished')),
@@ -75,7 +75,7 @@ CREATE TABLE rooms (
 CREATE TABLE uavs (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   room_id    uuid NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
-  code       text NOT NULL,             -- mã hiển thị để tìm, vd UAV-03
+  code       text NOT NULL,             -- display code for search, e.g. UAV-03
   model_id   text NOT NULL REFERENCES uav_models(id),
   controller text NOT NULL CHECK (controller IN ('bot', 'player')),
   user_id    uuid REFERENCES users(id),
@@ -90,10 +90,10 @@ CREATE TABLE uavs (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (room_id, code),
-  -- player thì phải có user_id, bot thì không
+  -- players must have a user_id, bots must not
   CHECK ((controller = 'player') = (user_id IS NOT NULL))
 );
--- Mỗi người chỉ lái 1 UAV trong 1 phòng
+-- Each user pilots only 1 UAV per room
 CREATE UNIQUE INDEX uavs_room_user_idx ON uavs (room_id, user_id) WHERE user_id IS NOT NULL;
 
 CREATE TABLE room_members (
@@ -106,13 +106,13 @@ CREATE TABLE room_members (
 );
 CREATE INDEX room_members_user_idx ON room_members (user_id);
 
--- ===== Lịch sử bay (kiểu Strava) =====
+-- ===== Flight history (Strava-style) =====
 CREATE TABLE flights (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  -- SET NULL để lịch sử vẫn còn khi phòng/UAV bị xóa
+  -- SET NULL so history survives when the room/UAV is deleted
   uav_id       uuid REFERENCES uavs(id) ON DELETE SET NULL,
   room_id      uuid REFERENCES rooms(id) ON DELETE SET NULL,
-  user_id      uuid REFERENCES users(id) ON DELETE CASCADE, -- null nếu là bot
+  user_id      uuid REFERENCES users(id) ON DELETE CASCADE, -- null for bots
   model_id     text NOT NULL REFERENCES uav_models(id),
   uav_code     text NOT NULL,
   started_at   timestamptz NOT NULL,
@@ -125,13 +125,13 @@ CREATE TABLE flights (
   avg_speed    real NOT NULL DEFAULT 0,
   max_speed    real NOT NULL DEFAULT 0,
   max_alt      real NOT NULL DEFAULT 0,
-  path_preview jsonb NOT NULL DEFAULT '[]' -- [[x, z], ...] đã rút gọn để vẽ nhanh
+  path_preview jsonb NOT NULL DEFAULT '[]' -- simplified [[x, z], ...] for fast drawing
 );
 CREATE INDEX flights_user_started_idx ON flights (user_id, started_at DESC);
 
 CREATE TABLE flight_points (
   flight_id uuid NOT NULL REFERENCES flights(id) ON DELETE CASCADE,
-  t_ms      integer NOT NULL,           -- ms tính từ lúc bắt đầu chuyến bay
+  t_ms      integer NOT NULL,           -- ms since the flight started
   x         real NOT NULL,
   y         real NOT NULL,
   z         real NOT NULL,

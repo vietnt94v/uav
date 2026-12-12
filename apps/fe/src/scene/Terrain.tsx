@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { terrainHeight, type MapData } from '@uav/shared';
 import { PALETTE } from './palette.ts';
 
-/** Vùng đất ngoài biên map để chân trời không bị hụt */
+/** Ground beyond the map bounds so the horizon has no gaps */
 const MARGIN = 600;
 const CELL = 10;
 
@@ -17,7 +17,7 @@ export function Terrain({ map }: { map: MapData }) {
     for (let i = 0; i < pos.count; i++) {
       pos.setY(i, terrainHeight(map.mountain, pos.getX(i), pos.getZ(i)));
     }
-    // Low-poly: tách đỉnh để mỗi tam giác 1 màu phẳng
+    // Low-poly: split vertices so each triangle has one flat color
     const flat = g.toNonIndexed();
     g.dispose();
     const p = flat.attributes.position as THREE.BufferAttribute;

@@ -3,18 +3,18 @@ import { terrainHeight } from '../terrain.ts';
 import type { Building, Lake, MapData, MountainSpec, Pad, PowerLine, Road, Route, Tree, Vec3 } from '../types.ts';
 
 /**
- * Map "Thành phố dưới chân núi", 1km x 1km, trần bay 120m.
+ * Map "City at the Foothills", 1km x 1km, 120m flight ceiling.
  *
- *   Bắc (z = -500)
- *   Núi + rừng thông       z -470 .. -230
- *   Quốc lộ + dây điện     z = -200
- *   Thành phố (ô bàn cờ)   z -150 .. 450
- *     - Trung tâm cao ốc   x -200..200, z -50..250
- *     - Công viên + hồ     x 200..400, z 150..350
- *     - Sân bay UAV        x -500..-300, z 350..450
- *   Nam (z = 500)
+ *   North (z = -500)
+ *   Mountains + pine forest  z -470 .. -230
+ *   Highway + power lines    z = -200
+ *   City (grid blocks)       z -150 .. 450
+ *     - Downtown towers      x -200..200, z -50..250
+ *     - Park + lake          x 200..400, z 150..350
+ *     - UAV airfield         x -500..-300, z 350..450
+ *   South (z = 500)
  *
- * Map được sinh bằng RNG có seed nên luôn giống nhau. Muốn đổi bố cục thì sửa file này.
+ * The map is generated with a seeded RNG, so it is always the same. Edit this file to change the layout.
  */
 
 const SEED = 20261211;
@@ -24,7 +24,7 @@ const mountain: MountainSpec = { footZ: -230, peakZ: -470, peakHeight: 170 };
 
 const HIGHWAY_Z = -200;
 const STREET_W = 12;
-/** Ranh giới ô phố theo x và z */
+/** City block boundaries along x and z */
 const GRID_X = [-500, -400, -300, -200, -100, 0, 100, 200, 300, 400, 500];
 const GRID_Z = [-150, -50, 50, 150, 250, 350, 450];
 
@@ -53,10 +53,10 @@ export function buildCityFoothill(): MapData {
     trees.push({ kind, x, z, baseY: terrainHeight(mountain, x, z), h, r });
   };
 
-  // --- Quốc lộ ---
+  // --- Highway ---
   roads.push({ kind: 'highway', from: { x: -HALF, z: HIGHWAY_Z }, to: { x: HALF, z: HIGHWAY_Z }, width: 24 });
 
-  // --- Ô phố ---
+  // --- City blocks ---
   const cells: { x0: number; x1: number; z0: number; z1: number; kind: CellKind }[] = [];
   for (let i = 0; i + 1 < GRID_X.length; i++) {
     for (let j = 0; j + 1 < GRID_Z.length; j++) {
@@ -70,7 +70,7 @@ export function buildCityFoothill(): MapData {
   const kindAt = (x: number, z: number): CellKind | null =>
     cells.find((c) => x > c.x0 && x < c.x1 && z > c.z0 && z < c.z1)?.kind ?? null;
 
-  // Đường phố dọc (theo z): nối từ quốc lộ xuống cuối thành phố, bỏ đoạn đi xuyên công viên
+  // North-south streets (along z): from the highway to the south edge of the city, skipping segments through the park
   for (const x of GRID_X.slice(1, -1)) {
     const zs = [HIGHWAY_Z, ...GRID_Z];
     for (let j = 0; j + 1 < zs.length; j++) {
@@ -81,7 +81,7 @@ export function buildCityFoothill(): MapData {
       roads.push({ kind: 'street', from: { x, z: z0 }, to: { x, z: z1 }, width: STREET_W });
     }
   }
-  // Đường phố ngang (theo x)
+  // East-west streets (along x)
   for (const z of GRID_Z.slice(0, -1)) {
     for (let i = 0; i + 1 < GRID_X.length; i++) {
       const x0 = GRID_X[i]!;
@@ -92,7 +92,7 @@ export function buildCityFoothill(): MapData {
     }
   }
 
-  // --- Nhà cửa theo loại ô ---
+  // --- Buildings by block type ---
   const LOT_INSET = 12;
   for (const c of cells) {
     const ix0 = c.x0 + LOT_INSET;
@@ -103,7 +103,7 @@ export function buildCityFoothill(): MapData {
 
     if (c.kind === 'downtown') {
       if (cx === 50 && cz === 100) {
-        // Tòa cao nhất, nóc có trạm sạc 1
+        // Tallest building, charging station 1 on the roof
         addBuilding({ kind: 'tower', x: cx, z: cz, w: 44, d: 44, h: 90 });
         continue;
       }
@@ -162,7 +162,7 @@ export function buildCityFoothill(): MapData {
     }
   }
 
-  // --- Công viên + hồ ---
+  // --- Park + lake ---
   const lake: Lake = { x: 300, z: 250, r: 55 };
   lakes.push(lake);
   for (let n = 0; n < 140; n++) {
@@ -173,18 +173,18 @@ export function buildCityFoothill(): MapData {
     addTree('round', x, z, randRange(rng, 8, 13), randRange(rng, 3, 5));
   }
 
-  // --- Sân bay UAV (góc Tây Nam) ---
+  // --- UAV airfield (south-west corner) ---
   for (let k = 0; k < 5; k++) {
     pads.push({ id: `launch-${k + 1}`, kind: 'launch', x: -470 + k * 25, y: 0, z: 395, r: 6 });
   }
   addBuilding({ kind: 'hangar', x: -380, z: 435, w: 40, d: 16, h: 8 });
 
-  // --- Trạm sạc ---
+  // --- Charging stations ---
   pads.push({ id: 'charge-tower', kind: 'charge', x: 50, y: 90, z: 100, r: 7 });
   const charge2 = { x: 250, z: -236 };
   pads.push({ id: 'charge-foothill', kind: 'charge', x: charge2.x, y: terrainHeight(mountain, charge2.x, charge2.z), z: charge2.z, r: 7 });
 
-  // --- Rừng thông trên núi ---
+  // --- Pine forest on the mountains ---
   for (let n = 0; n < 700; n++) {
     const x = randRange(rng, -490, 490);
     const z = randRange(rng, -490, -226);
@@ -192,7 +192,7 @@ export function buildCityFoothill(): MapData {
     addTree('pine', x, z, randRange(rng, 9, 16), randRange(rng, 2.5, 4));
   }
 
-  // --- Dây điện dọc quốc lộ (phía Nam) ---
+  // --- Power lines along the highway (south side) ---
   const poles: Vec3[] = [];
   for (let x = -475; x <= 475; x += 50) poles.push({ x, y: 0, z: HIGHWAY_Z + 16 });
   const powerLines: PowerLine[] = [
@@ -202,7 +202,7 @@ export function buildCityFoothill(): MapData {
   const routes: Route[] = [
     {
       id: 'r-highway',
-      name: 'Tuần tra quốc lộ',
+      name: 'Highway patrol',
       loop: true,
       waypoints: [
         { x: -450, y: 25, z: -205 },
@@ -213,7 +213,7 @@ export function buildCityFoothill(): MapData {
     },
     {
       id: 'r-downtown',
-      name: 'Vòng quanh trung tâm',
+      name: 'Downtown loop',
       loop: true,
       waypoints: [
         { x: -200, y: 50, z: -50 },
@@ -224,7 +224,7 @@ export function buildCityFoothill(): MapData {
     },
     {
       id: 'r-mountain',
-      name: 'Sân bay - sườn núi',
+      name: 'Airfield - mountainside',
       loop: true,
       waypoints: [
         { x: -400, y: 30, z: 380 },
@@ -238,7 +238,7 @@ export function buildCityFoothill(): MapData {
     },
     {
       id: 'r-residential',
-      name: 'Khu dân cư phía Tây',
+      name: 'West residential area',
       loop: true,
       waypoints: [
         { x: -450, y: 22, z: -100 },
@@ -249,7 +249,7 @@ export function buildCityFoothill(): MapData {
     },
     {
       id: 'r-east',
-      name: 'Khu dân cư phía Đông',
+      name: 'East residential area',
       loop: true,
       waypoints: [
         { x: 400, y: 24, z: -150 },
@@ -262,7 +262,7 @@ export function buildCityFoothill(): MapData {
 
   return {
     id: 'city-foothill',
-    name: 'Thành phố dưới chân núi',
+    name: 'City at the Foothills',
     bounds: { width: HALF * 2, depth: HALF * 2, ceiling: 120 },
     mountain,
     buildings,

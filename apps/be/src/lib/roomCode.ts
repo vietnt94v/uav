@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 
-/** Bỏ các ký tự dễ nhầm: I, O, 0, 1 */
+/** Excludes easily confused characters: I, O, 0, 1 */
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export function generateRoomCode(length = 6): string {

@@ -1,4 +1,4 @@
-/** Lỗi có mã HTTP, middleware lỗi sẽ trả về dạng { error: { code, message, details } }. */
+/** Error with an HTTP status; the error middleware returns it as { error: { code, message, details } }. */
 export class HttpError extends Error {
   readonly status: number;
   readonly code: string;
@@ -13,8 +13,8 @@ export class HttpError extends Error {
 }
 
 export const badRequest = (code: string, message: string): HttpError => new HttpError(400, code, message);
-export const unauthorized = (message = 'Chưa đăng nhập hoặc token không hợp lệ'): HttpError =>
+export const unauthorized = (message = 'Not logged in or invalid token'): HttpError =>
   new HttpError(401, 'UNAUTHORIZED', message);
 export const forbidden = (code: string, message: string): HttpError => new HttpError(403, code, message);
-export const notFound = (what: string): HttpError => new HttpError(404, 'NOT_FOUND', `Không tìm thấy ${what}`);
+export const notFound = (what: string): HttpError => new HttpError(404, 'NOT_FOUND', `${what} not found`);
 export const conflict = (code: string, message: string): HttpError => new HttpError(409, code, message);

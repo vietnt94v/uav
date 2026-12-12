@@ -1,4 +1,4 @@
-/** RNG có seed (mulberry32) để map sinh ra giống hệt nhau ở FE và BE */
+/** Seeded RNG (mulberry32) so the map is generated identically on FE and BE */
 export function createRng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
