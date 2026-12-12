@@ -1,0 +1,59 @@
+@base = http://localhost:3000
+
+### Đăng nhập tài khoản demo
+# @name login
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "username": "pilot1", "password": "123456" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### Tôi là ai
+GET {{base}}/me
+Authorization: Bearer {{token}}
+
+### Loại UAV
+GET {{base}}/uav-models
+
+### Map
+GET {{base}}/maps/city-foothill
+
+### Tạo phòng
+# @name room
+POST {{base}}/rooms
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{}
+
+###
+@roomId = {{room.response.body.id}}
+
+### Chọn UAV
+POST {{base}}/rooms/{{roomId}}/pick
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "modelId": "scout" }
+
+### Bắt đầu
+POST {{base}}/rooms/{{roomId}}/start
+Authorization: Bearer {{token}}
+
+### Tìm UAV theo mã
+GET {{base}}/rooms/{{roomId}}/uavs/UAV-01
+Authorization: Bearer {{token}}
+
+### Rời phòng
+POST {{base}}/rooms/{{roomId}}/leave
+Authorization: Bearer {{token}}
+
+### Lịch sử bay
+GET {{base}}/me/flights?page=1&limit=10
+Authorization: Bearer {{token}}
+
+### Thống kê
+GET {{base}}/me/stats
+Authorization: Bearer {{token}}

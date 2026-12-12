@@ -1,0 +1,1 @@
+CREATE DATABASE uav_test OWNER uav;

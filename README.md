@@ -6,7 +6,7 @@ Mô phỏng điều khiển UAV nhiều người chơi trên map 3D low-poly.
 
 ```
 apps/fe           React + Vite + TS + react-three-fiber
-apps/be           Backend (Node + TS)
+apps/be           Backend Express + PostgreSQL (xem apps/be/README.md)
 packages/shared   Types, dữ liệu map, thông số loại UAV, va chạm dùng chung FE/BE
 ```
 
@@ -15,6 +15,7 @@ packages/shared   Types, dữ liệu map, thông số loại UAV, va chạm dùn
 ```bash
 pnpm install
 pnpm dev:fe      # http://localhost:5173
+pnpm dev:be      # http://localhost:3000 (cần PostgreSQL, xem apps/be/README.md)
 pnpm test
 pnpm typecheck
 ```
