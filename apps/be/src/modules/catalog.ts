@@ -19,7 +19,7 @@ interface UavModelRow {
   radar_radius: number;
 }
 
-/** Đổi tên cột snake_case trong DB sang camelCase giống type UavModel của packages/shared. */
+/** Map snake_case DB columns to camelCase, matching the UavModel type in packages/shared. */
 export const toUavModel = (r: UavModelRow): UavModel => ({
   id: r.id as UavModel['id'],
   name: r.name,
@@ -41,7 +41,7 @@ export async function listUavModels(db: Queryable): Promise<UavModel[]> {
   return rows.map(toUavModel);
 }
 
-/** API dữ liệu tĩnh: loại UAV và map. Không cần đăng nhập. */
+/** Static data API: UAV models and maps. No login required. */
 export function catalogRouter(db: Queryable): Router {
   const router = Router();
 
@@ -54,7 +54,7 @@ export function catalogRouter(db: Queryable): Router {
     res.json(rows);
   });
 
-  /** Trả về MapData đầy đủ (cùng định dạng với packages/shared). */
+  /** Returns the full MapData (same format as packages/shared). */
   router.get('/maps/:id', async (req, res) => {
     const { rows } = await db.query<{ data: MapData }>('SELECT data FROM maps WHERE id = $1', [req.params.id]);
     if (!rows[0]) throw notFound('map');

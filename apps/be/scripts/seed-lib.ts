@@ -2,7 +2,7 @@ import { UAV_MODEL_LIST, cityFoothill, type Route, type Vec3 } from '@uav/shared
 import type { Queryable } from '../src/db.ts';
 import { hashPassword } from '../src/lib/password.ts';
 
-/** Dữ liệu tĩnh lấy từ packages/shared: map, lộ trình bot, loại UAV. Chạy lại nhiều lần vẫn an toàn. */
+/** Static data from packages/shared: map, bot routes, UAV models. Safe to re-run. */
 export async function seedStatic(db: Queryable): Promise<void> {
   const map = cityFoothill;
   await db.query(
@@ -39,7 +39,7 @@ interface SamplePoint extends Vec3 {
   battery: number;
 }
 
-/** Sinh điểm bay dọc theo lộ trình, 2 điểm/giây, tốc độ không đổi. */
+/** Generate flight points along a route, 2 points/second, constant speed. */
 export function samplePath(route: Route, speed: number, drainPerSecond: number): SamplePoint[] {
   const wps = route.loop ? [...route.waypoints, route.waypoints[0]!] : route.waypoints;
   const points: SamplePoint[] = [];
@@ -65,7 +65,7 @@ export function samplePath(route: Route, speed: number, drainPerSecond: number):
   return points;
 }
 
-/** Dữ liệu demo: 2 tài khoản và vài chuyến bay mẫu để FE có cái hiển thị. */
+/** Demo data: 2 accounts and a few sample flights so the FE has something to show. */
 export async function seedDemo(db: Queryable): Promise<void> {
   const users: { username: string; displayName: string }[] = [
     { username: 'pilot1', displayName: 'Pilot 1' },
@@ -111,7 +111,7 @@ export async function seedDemo(db: Queryable): Promise<void> {
         Math.max(...points.map((p) => p.y)), JSON.stringify(preview)],
     );
     const flightId = f[0]!.id;
-    // Chèn nhiều điểm trong 1 câu lệnh bằng unnest
+    // Insert many points in one statement using unnest
     await db.query(
       `INSERT INTO flight_points (flight_id, t_ms, x, y, z, speed, battery)
        SELECT $1, * FROM unnest($2::int[], $3::real[], $4::real[], $5::real[], $6::real[], $7::real[])`,

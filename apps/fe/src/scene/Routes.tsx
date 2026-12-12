@@ -2,7 +2,7 @@ import { Line } from '@react-three/drei';
 import type { MapData } from '@uav/shared';
 import { PALETTE } from './palette.ts';
 
-/** Vẽ lộ trình bot để kiểm tra bố cục */
+/** Draw bot routes to check the layout */
 export function Routes({ map }: { map: MapData }) {
   return (
     <>

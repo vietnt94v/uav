@@ -4,7 +4,7 @@ import type { MapData } from '@uav/shared';
 import { applyInstances, pick, type InstanceSpec } from './instancing.ts';
 import { PALETTE } from './palette.ts';
 
-/** Mái nhà dân nằm trong chiều cao h của khối va chạm, để hình vẽ khớp với va chạm ở BE */
+/** House roofs fit within the collision box height h, so visuals match BE collisions */
 const HOUSE_ROOF_H = 3;
 
 export function Buildings({ map }: { map: MapData }) {
@@ -43,7 +43,7 @@ export function Buildings({ map }: { map: MapData }) {
         <meshStandardMaterial flatShading roughness={0.85} />
       </instancedMesh>
       <instancedMesh ref={roofRef} args={[undefined, undefined, roofs.length]} castShadow>
-        {/* Chóp 4 cạnh xoay 45° trong geometry để cạnh đáy song song tường, phủ vừa hộp 1x1 */}
+        {/* 4-sided pyramid rotated 45° in the geometry so its base edges are parallel to the walls and fit a 1x1 box */}
         <coneGeometry args={[Math.SQRT1_2, 1, 4, 1, false, Math.PI / 4]} />
         <meshStandardMaterial flatShading roughness={0.9} />
       </instancedMesh>

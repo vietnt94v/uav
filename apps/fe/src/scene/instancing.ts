@@ -7,7 +7,7 @@ export interface InstanceSpec {
   color: string;
 }
 
-/** Ghi ma trận + màu cho InstancedMesh */
+/** Write matrices + colors to an InstancedMesh */
 export function applyInstances(mesh: THREE.InstancedMesh, items: InstanceSpec[]): void {
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -27,5 +27,5 @@ export function applyInstances(mesh: THREE.InstancedMesh, items: InstanceSpec[])
   mesh.computeBoundingSphere();
 }
 
-/** Chọn phần tử theo chỉ số ổn định (không random mỗi lần render) */
+/** Pick an element by a stable index (not random on every render) */
 export const pick = <T,>(arr: readonly T[], i: number): T => arr[i % arr.length]!;

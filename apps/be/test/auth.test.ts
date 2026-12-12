@@ -9,7 +9,7 @@ describe('auth', () => {
   });
   after(() => api.close());
 
-  it('đăng ký, đăng nhập, xem /me', async () => {
+  it('registers, logs in, reads /me', async () => {
     const reg = await api.request('POST', '/auth/register', {
       body: { username: 'Alice', password: 'secret123', displayName: 'Alice A' },
     });
@@ -26,30 +26,30 @@ describe('auth', () => {
     assert.equal(me.body.username, 'Alice');
   });
 
-  it('trùng username (không phân biệt hoa thường) trả 409', async () => {
+  it('duplicate username (case-insensitive) returns 409', async () => {
     const res = await api.request('POST', '/auth/register', { body: { username: 'ALICE', password: 'secret123' } });
     assert.equal(res.status, 409);
     assert.equal(res.body.error.code, 'USERNAME_TAKEN');
   });
 
-  it('dữ liệu sai trả 400 kèm chi tiết', async () => {
+  it('invalid data returns 400 with details', async () => {
     const res = await api.request('POST', '/auth/register', { body: { username: 'a!', password: '1' } });
     assert.equal(res.status, 400);
     assert.equal(res.body.error.code, 'VALIDATION_ERROR');
     assert.ok(res.body.error.details.length >= 2);
   });
 
-  it('sai mật khẩu trả 401', async () => {
+  it('wrong password returns 401', async () => {
     const res = await api.request('POST', '/auth/login', { body: { username: 'alice', password: 'wrong-pass' } });
     assert.equal(res.status, 401);
   });
 
-  it('không có token hoặc token sai trả 401', async () => {
+  it('missing or invalid token returns 401', async () => {
     assert.equal((await api.request('GET', '/me')).status, 401);
     assert.equal((await api.request('GET', '/me', { token: 'abc' })).status, 401);
   });
 
-  it('refresh xoay vòng token, token cũ dùng lại bị từ chối, logout thu hồi', async () => {
+  it('refresh rotates tokens, reusing an old token is rejected, logout revokes', async () => {
     const { refreshToken } = await api.register('bob');
     const r1 = await api.request('POST', '/auth/refresh', { body: { refreshToken } });
     assert.equal(r1.status, 200);

@@ -17,7 +17,7 @@ export function Trees({ map }: { map: MapData }) {
     const rounds: InstanceSpec[] = [];
     map.trees.forEach((t, i) => {
       const trunkH = t.h * TRUNK_RATIO;
-      // Chôn gốc sâu 1m để không lơ lửng trên sườn dốc
+      // Sink the base 1m so trees do not float on slopes
       trunks.push({ position: [t.x, t.baseY + trunkH / 2 - 0.5, t.z], scale: [0.5, trunkH + 1, 0.5], color: PALETTE.trunk });
       const crownH = t.h - trunkH;
       const rot = (i * 2.399) % (Math.PI * 2);

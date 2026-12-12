@@ -14,7 +14,7 @@ const registerSchema = z.object({
     .trim()
     .min(3)
     .max(20)
-    .regex(/^[a-zA-Z0-9_]+$/, 'Chỉ gồm chữ, số và dấu _'),
+    .regex(/^[a-zA-Z0-9_]+$/, 'Only letters, digits and _'),
   password: z.string().min(6).max(72),
   displayName: z.string().trim().min(1).max(40).optional(),
 });
@@ -57,7 +57,7 @@ interface AuthDeps {
 export function authRouter({ db, tokens, refreshTokenDays, auth }: AuthDeps): Router {
   const router = Router();
 
-  /** Cấp cặp token mới cho user. */
+  /** Issue a new token pair for the user. */
   async function issueTokens(userId: string) {
     const refresh = newRefreshToken();
     await db.query(
@@ -71,7 +71,7 @@ export function authRouter({ db, tokens, refreshTokenDays, auth }: AuthDeps): Ro
   router.post('/auth/register', async (req, res) => {
     const body = parse(registerSchema, req.body);
     const exists = await db.query('SELECT 1 FROM users WHERE lower(username) = lower($1)', [body.username]);
-    if (exists.rowCount) throw conflict('USERNAME_TAKEN', 'Username đã được dùng');
+    if (exists.rowCount) throw conflict('USERNAME_TAKEN', 'Username is already taken');
 
     const { rows } = await db.query<UserRow>(
       `INSERT INTO users (username, password_hash, display_name)
@@ -90,14 +90,14 @@ export function authRouter({ db, tokens, refreshTokenDays, auth }: AuthDeps): Ro
       [body.username],
     );
     const user = rows[0];
-    // Cùng 1 thông báo cho sai username hoặc sai mật khẩu, tránh lộ username nào tồn tại
+    // Same message for wrong username or password, to avoid revealing which usernames exist
     if (!user || !(await verifyPassword(body.password, user.password_hash))) {
-      throw unauthorized('Sai username hoặc mật khẩu');
+      throw unauthorized('Invalid username or password');
     }
     res.json({ user: toPublicUser(user), ...(await issueTokens(user.id)) });
   });
 
-  /** Đổi refresh token cũ lấy cặp token mới (token cũ bị thu hồi). */
+  /** Exchange an old refresh token for a new pair (the old one is revoked). */
   router.post('/auth/refresh', async (req, res) => {
     const { refreshToken } = parse(refreshSchema, req.body);
     const { rows } = await db.query<{ user_id: string }>(
@@ -107,7 +107,7 @@ export function authRouter({ db, tokens, refreshTokenDays, auth }: AuthDeps): Ro
       [hashRefreshToken(refreshToken)],
     );
     const row = rows[0];
-    if (!row) throw unauthorized('Refresh token không hợp lệ hoặc đã hết hạn');
+    if (!row) throw unauthorized('Refresh token is invalid or expired');
     res.json(await issueTokens(row.user_id));
   });
 

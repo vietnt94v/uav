@@ -1,4 +1,4 @@
-/** Bảng màu low-poly cho cả map */
+/** Low-poly color palette for the whole map */
 export const PALETTE = {
   sky: '#9cc9ea',
   fog: '#b9d6ea',

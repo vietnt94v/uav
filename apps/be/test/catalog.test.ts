@@ -10,7 +10,7 @@ describe('catalog', () => {
   });
   after(() => api.close());
 
-  it('GET /uav-models trả đúng các loại UAV từ packages/shared', async () => {
+  it('GET /uav-models returns the UAV models from packages/shared', async () => {
     const res = await api.request('GET', '/uav-models');
     assert.equal(res.status, 200);
     assert.equal(res.body.length, UAV_MODEL_LIST.length);
@@ -19,7 +19,7 @@ describe('catalog', () => {
     assert.equal(scout.meshKey, 'scout');
   });
 
-  it('GET /maps/:id trả MapData đầy đủ', async () => {
+  it('GET /maps/:id returns the full MapData', async () => {
     const res = await api.request('GET', '/maps/city-foothill');
     assert.equal(res.status, 200);
     assert.deepEqual(res.body.bounds, cityFoothill.bounds);
@@ -27,11 +27,11 @@ describe('catalog', () => {
     assert.equal(res.body.routes.length, cityFoothill.routes.length);
   });
 
-  it('map không tồn tại trả 404', async () => {
+  it('unknown map returns 404', async () => {
     assert.equal((await api.request('GET', '/maps/nope')).status, 404);
   });
 
-  it('API không tồn tại trả 404 ROUTE_NOT_FOUND', async () => {
+  it('unknown API returns 404 ROUTE_NOT_FOUND', async () => {
     const res = await api.request('GET', '/abc');
     assert.equal(res.status, 404);
     assert.equal(res.body.error.code, 'ROUTE_NOT_FOUND');

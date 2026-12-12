@@ -1,88 +1,88 @@
 # @uav/be
 
-Backend REST API cho UAV simulator: **Express 5 + PostgreSQL (`pg`, SQL thuần) + zod**, chạy TypeScript trực tiếp bằng Node 22 (không cần build).
+REST API backend for the UAV simulator: **Express 5 + PostgreSQL (`pg`, raw SQL) + zod**, running TypeScript directly on Node 22 (no build step).
 
-| Thư viện | Dùng để |
+| Library | Purpose |
 | --- | --- |
-| `express` | Web server, định tuyến API |
-| `pg` | Kết nối PostgreSQL, chạy SQL thuần |
-| `zod` | Kiểm tra dữ liệu đầu vào (body, query, `.env`) |
-| `jose` | Ký và kiểm tra JWT (access token) |
-| `node:test` | Chạy test (có sẵn trong Node) |
+| `express` | Web server, API routing |
+| `pg` | PostgreSQL connection, raw SQL |
+| `zod` | Input validation (body, query, `.env`) |
+| `jose` | Sign and verify JWTs (access tokens) |
+| `node:test` | Test runner (built into Node) |
 
-Mật khẩu hash bằng `scrypt` của `node:crypto`, không cần thư viện ngoài.
+Passwords are hashed with `scrypt` from `node:crypto`, no external library needed.
 
-## Chạy local
+## Run locally
 
 ```bash
 cd apps/be
 cp .env.example .env
 cp .env.test.example .env.test
-pnpm db:up        # PostgreSQL 16 + Adminer (http://localhost:8080) bằng Docker
-pnpm db:migrate   # tạo bảng
-pnpm db:seed      # map, loại UAV, tài khoản demo pilot1/pilot2 (mật khẩu 123456)
-pnpm dev          # http://localhost:3000, tự reload khi sửa code
+pnpm db:up        # PostgreSQL 16 + Adminer (http://localhost:8080) via Docker
+pnpm db:migrate   # create tables
+pnpm db:seed      # map, UAV models, demo accounts pilot1/pilot2 (password 123456)
+pnpm dev          # http://localhost:3000, auto-reloads on code changes
 ```
 
-Khác: `pnpm db:reset` (xóa sạch DB rồi migrate + seed), `pnpm test`, `pnpm typecheck`.
+Other: `pnpm db:reset` (wipe the DB, then migrate + seed), `pnpm test`, `pnpm typecheck`.
 
-Thử API bằng file [`requests.http`](./requests.http) (extension REST Client của VS Code).
+Try the API with [`requests.http`](./requests.http) (VS Code REST Client extension).
 
-## Cấu trúc
+## Structure
 
 ```
-db/migrations/     File .sql, chạy theo thứ tự tên (001_init.sql, 002_...)
+db/migrations/     .sql files, run in name order (001_init.sql, 002_...)
 scripts/           migrate, seed
 src/
-  app.ts           Ghép middleware + router
-  server.ts        Đọc .env, kết nối DB, listen
-  config.ts        Kiểm tra biến môi trường
+  app.ts           Wires up middleware + routers
+  server.ts        Reads .env, connects to the DB, listens
+  config.ts        Validates environment variables
   db.ts            Pool PostgreSQL, withTransaction
   lib/             errors, validate, password, tokens, roomCode
   middleware/      requireAuth, errorHandler
   modules/         auth, catalog (uav-models, maps), rooms, flights
-test/              Test API trên DB uav_test
+test/              API tests against the uav_test DB
 ```
 
 ## API
 
-Header đăng nhập: `Authorization: Bearer <accessToken>`. 🔒 = cần đăng nhập.
+Auth header: `Authorization: Bearer <accessToken>`. 🔒 = login required.
 
-| Method | Path | Mô tả |
+| Method | Path | Description |
 | --- | --- | --- |
 | POST | `/auth/register` | `{ username, password, displayName? }` → user + token |
 | POST | `/auth/login` | `{ username, password }` → user + token |
-| POST | `/auth/refresh` | `{ refreshToken }` → cặp token mới (token cũ bị thu hồi) |
+| POST | `/auth/refresh` | `{ refreshToken }` → new token pair (old token is revoked) |
 | POST | `/auth/logout` | `{ refreshToken }` |
-| GET 🔒 | `/me` | Thông tin tôi |
-| GET | `/uav-models` | Các loại UAV |
-| GET | `/maps`, `/maps/:id` | Danh sách map, MapData đầy đủ |
-| GET 🔒 | `/me/room` | Phòng hiện tại của tôi (hoặc `null`) |
-| POST 🔒 | `/rooms` | Tạo phòng `{ mapId? }`, sinh mã mời và 5 UAV bot |
-| POST 🔒 | `/rooms/join` | Vào phòng `{ code }` |
-| GET 🔒 | `/rooms/:id` | Chi tiết phòng, thành viên, UAV |
-| POST 🔒 | `/rooms/:id/pick` | Chọn loại UAV `{ modelId }` (nhận 1 UAV bot) |
-| POST 🔒 | `/rooms/:id/start` | Chủ phòng bắt đầu trận |
-| POST 🔒 | `/rooms/:id/leave` | Rời phòng |
-| DELETE 🔒 | `/rooms/:id` | Chủ phòng hủy phòng |
-| GET 🔒 | `/rooms/:id/uavs/:code` | Tìm UAV theo mã, vd `UAV-03` |
-| GET 🔒 | `/me/flights?page&limit` | Lịch sử bay của tôi |
-| GET 🔒 | `/me/stats` | Tổng quãng đường, giờ bay, số lần rơi |
-| GET 🔒 | `/flights/:id` | Chi tiết chuyến bay |
-| GET 🔒 | `/flights/:id/path` | Các điểm `{ t, x, y, z, speed, battery }` để vẽ đường bay |
+| GET 🔒 | `/me` | Current user |
+| GET | `/uav-models` | UAV models |
+| GET | `/maps`, `/maps/:id` | Map list, full MapData |
+| GET 🔒 | `/me/room` | My current room (or `null`) |
+| POST 🔒 | `/rooms` | Create a room `{ mapId? }`, generates an invite code and 5 bot UAVs |
+| POST 🔒 | `/rooms/join` | Join a room `{ code }` |
+| GET 🔒 | `/rooms/:id` | Room details, members, UAVs |
+| POST 🔒 | `/rooms/:id/pick` | Pick a UAV model `{ modelId }` (takes over a bot UAV) |
+| POST 🔒 | `/rooms/:id/start` | Host starts the match |
+| POST 🔒 | `/rooms/:id/leave` | Leave the room |
+| DELETE 🔒 | `/rooms/:id` | Host deletes the room |
+| GET 🔒 | `/rooms/:id/uavs/:code` | Find a UAV by code, e.g. `UAV-03` |
+| GET 🔒 | `/me/flights?page&limit` | My flight history |
+| GET 🔒 | `/me/stats` | Total distance, flight hours, crash count |
+| GET 🔒 | `/flights/:id` | Flight details |
+| GET 🔒 | `/flights/:id/path` | Points `{ t, x, y, z, speed, battery }` for drawing the flight path |
 
-Lỗi luôn có dạng `{ "error": { "code": "ROOM_FULL", "message": "...", "details": ... } }`.
+Errors always have the shape `{ "error": { "code": "ROOM_FULL", "message": "...", "details": ... } }`.
 
-### Luật phòng chơi
+### Room rules
 
-- Mỗi phòng luôn có 5 UAV. Người vào phòng chọn loại UAV thì nhận 1 UAV bot, nên số bot = 5 − số người đã chọn.
-- Tối đa 5 người; mỗi người chỉ ở 1 phòng chưa kết thúc và lái 1 UAV.
-- Phòng đang chờ: được đổi loại UAV; rời phòng thì UAV trả lại cho bot.
-- Đang chơi: rời phòng thì UAV rơi tại chỗ (`fallen`).
-- Chủ phòng rời thì quyền chủ chuyển cho người vào sớm nhất; hết người thì phòng `finished`.
+- Every room always has 5 UAVs. A player who picks a UAV model takes over a bot UAV, so bots = 5 − players who have picked.
+- At most 5 players; each user can be in only one unfinished room and pilots 1 UAV.
+- Waiting room: the UAV model can be changed; leaving returns the UAV to the bots.
+- In a match: leaving makes the UAV fall in place (`fallen`).
+- If the host leaves, host passes to the earliest joined member; when nobody is left the room becomes `finished`.
 
-Hệ tọa độ giống `packages/shared`: x Đông, **y độ cao**, z Nam (mét). Đường bay 2D vẽ bằng (x, z).
+Same coordinate system as `packages/shared`: x East, **y altitude**, z South (meters). 2D flight paths are drawn with (x, z).
 
-## Chưa làm (đợt sau)
+## Not done yet (next phase)
 
-WebSocket (socket.io), engine mô phỏng 20Hz, ghi chuyến bay thật vào `flights` / `flight_points`.
+WebSocket (socket.io), 20Hz simulation engine, recording real flights into `flights` / `flight_points`.
