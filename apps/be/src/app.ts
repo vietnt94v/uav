@@ -7,6 +7,7 @@ import { authRouter } from './modules/auth.ts';
 import { catalogRouter } from './modules/catalog.ts';
 import { flightsRouter } from './modules/flights.ts';
 import { roomsRouter } from './modules/rooms.ts';
+import { usersRouter } from './modules/users.ts';
 
 export interface AppDeps {
   db: Db;
@@ -42,6 +43,7 @@ export function createApp({ db, tokens, refreshTokenDays }: AppDeps): Express {
   app.use(catalogRouter(db));
   app.use(roomsRouter(db, auth));
   app.use(flightsRouter(db, auth));
+  app.use(usersRouter(db, auth));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

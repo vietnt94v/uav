@@ -26,7 +26,7 @@ const loginSchema = z.object({
 
 const refreshSchema = z.object({ refreshToken: z.string().min(1) });
 
-interface UserRow {
+export interface UserRow {
   id: string;
   username: string;
   display_name: string;
