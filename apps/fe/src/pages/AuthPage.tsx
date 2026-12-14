@@ -45,8 +45,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   };
 
   const isLogin = mode === 'login';
-  const error = formError ?? submit.error?.message;
-
   return (
     <div className="flex h-full items-center justify-center">
       <form onSubmit={onSubmit} className="card w-80 space-y-3">
@@ -67,7 +65,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {formError && <p className="text-sm text-red-400">{formError}</p>}
         <button className="btn w-full" disabled={submit.isPending}>
           {isLogin ? 'Log in' : 'Register'}
         </button>

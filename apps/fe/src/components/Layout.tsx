@@ -15,6 +15,9 @@ export function Layout() {
       <header className="flex items-center gap-6 border-b border-slate-800 px-6 py-3">
         <span className="font-semibold">UAV</span>
         <nav className="flex gap-4 text-sm">
+          <NavLink to="/lobby" className={linkClass}>
+            Lobby
+          </NavLink>
           <NavLink to="/map" className={linkClass}>
             Map
           </NavLink>
