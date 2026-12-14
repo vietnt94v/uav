@@ -3,6 +3,8 @@ import { Navigate, createBrowserRouter } from 'react-router';
 import { Layout } from '@/components/Layout';
 import { RequireAuth } from '@/components/RequireAuth';
 import { AuthPage } from '@/pages/AuthPage';
+import { FlightDetailPage } from '@/pages/FlightDetailPage';
+import { HistoryPage } from '@/pages/HistoryPage';
 import { LobbyPage } from '@/pages/LobbyPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { RoomPage } from '@/pages/RoomPage';
@@ -22,6 +24,8 @@ export const router = createBrowserRouter([
           { path: '/', element: <Navigate to="/lobby" replace /> },
           { path: '/lobby', element: <LobbyPage /> },
           { path: '/rooms/:code', element: <RoomPage /> },
+          { path: '/history', element: <HistoryPage /> },
+          { path: '/history/:flightId', element: <FlightDetailPage /> },
           { path: '/map', element: <MapPreviewPage /> },
         ],
       },
