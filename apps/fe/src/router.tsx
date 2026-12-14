@@ -7,6 +7,7 @@ import { FlightDetailPage } from '@/pages/FlightDetailPage';
 import { HistoryPage } from '@/pages/HistoryPage';
 import { LobbyPage } from '@/pages/LobbyPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
+import { PlayPage } from '@/pages/PlayPage';
 import { RoomPage } from '@/pages/RoomPage';
 
 // Three.js is large, load the 3D map only when the page is opened
@@ -29,6 +30,8 @@ export const router = createBrowserRouter([
           { path: '/map', element: <MapPreviewPage /> },
         ],
       },
+      // Full screen, no header
+      { path: '/play/:roomId', element: <PlayPage /> },
     ],
   },
   { path: '*', element: <NotFoundPage /> },

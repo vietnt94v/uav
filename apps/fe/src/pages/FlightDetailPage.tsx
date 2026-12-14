@@ -47,7 +47,7 @@ export function FlightDetailPage() {
       </div>
 
       {path.error && <ErrorMessage error={path.error} />}
-      <MapView className="w-full rounded-lg">
+      <MapView className="mx-auto w-full max-w-2xl rounded-lg">
         <polyline
           points={points.map((p) => `${p.x},${p.z}`).join(' ')}
           fill="none"
