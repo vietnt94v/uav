@@ -62,6 +62,19 @@ describe('rooms', () => {
     const after = await api.request('GET', `/rooms/${room.id}`, { token: host.token });
     assert.equal(after.body.uavs.find((u: { id: string }) => u.id === guestUav.id).status, 'fallen');
     assert.equal(after.body.members.length, 1);
+
+    // Coming back does not give a second UAV: leaving counts as elimination
+    assert.equal((await api.request('POST', '/rooms/join', { token: guest.token, body: { code: room.code } })).status, 200);
+    const again = await api.request('POST', `/rooms/${room.id}/pick`, { token: guest.token, body: { modelId: 'scout' } });
+    assert.equal(again.status, 409);
+    assert.equal(again.body.error.code, 'ELIMINATED');
+
+    // A new player can join mid-match and take over a bot
+    const lateComer = await api.register('late1');
+    await api.request('POST', '/rooms/join', { token: lateComer.token, body: { code: room.code } });
+    const latePick = await api.request('POST', `/rooms/${room.id}/pick`, { token: lateComer.token, body: { modelId: 'heavy' } });
+    assert.equal(latePick.status, 200);
+    assert.ok(latePick.body.uavs.some((u: { userId: string }) => u.userId === lateComer.userId));
   });
 
   it('room holds at most 5 players', async () => {

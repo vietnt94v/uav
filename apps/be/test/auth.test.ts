@@ -63,4 +63,14 @@ describe('auth', () => {
     const afterLogout = await api.request('POST', '/auth/refresh', { body: { refreshToken: r1.body.refreshToken } });
     assert.equal(afterLogout.status, 401);
   });
+
+  it('too many login attempts return 429, other endpoints keep their own count', async () => {
+    let status = 0;
+    for (let i = 0; i < 25 && status !== 429; i++) {
+      status = (await api.request('POST', '/auth/login', { body: { username: 'alice', password: 'wrong' } })).status;
+    }
+    assert.equal(status, 429);
+    const reg = await api.request('POST', '/auth/register', { body: { username: 'carol', password: 'secret123' } });
+    assert.equal(reg.status, 201);
+  });
 });
