@@ -15,7 +15,7 @@ describe('catalog', () => {
     assert.equal(res.status, 200);
     assert.equal(res.body.length, UAV_MODEL_LIST.length);
     const scout = res.body.find((m: { id: string }) => m.id === 'scout');
-    assert.equal(scout.maxSpeed, 22);
+    assert.equal(scout.maxSpeed, 55);
     assert.equal(scout.meshKey, 'scout');
   });
 
