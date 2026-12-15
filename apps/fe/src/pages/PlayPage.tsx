@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { ErrorMessage, Loading } from '@/components/States';
 import { api } from '@/lib/api';
@@ -12,7 +12,10 @@ import { usePlayStore } from '@/play/playStore';
 import { useMockFlight } from '@/play/useMockFlight';
 import { useAuthStore } from '@/stores/authStore';
 
-/** Play screen UI. The 3D view comes later; for now the UAVs are moved by a mock simulation. */
+// Three.js is large, load the 3D view only when the page is opened
+const PlayView = lazy(() => import('@/play/PlayView').then((m) => ({ default: m.PlayView })));
+
+/** Play screen. For now the UAVs are moved by a mock simulation. */
 export function PlayPage() {
   const { roomId } = useParams();
   const userId = useAuthStore((s) => s.user?.id);
@@ -43,7 +46,9 @@ export function PlayPage() {
 
   return (
     <div className="relative h-full bg-slate-950">
-      <p className="absolute inset-0 flex items-center justify-center text-slate-600">3D view coming soon</p>
+      <Suspense fallback={<Loading />}>
+        <PlayView />
+      </Suspense>
       <div className="absolute left-4 right-4 top-4">{me && <Hud uav={me} />}</div>
       <div className="absolute bottom-4 left-4 space-y-2">
         <KeyLegend />

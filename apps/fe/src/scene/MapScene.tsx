@@ -1,6 +1,7 @@
-import { OrbitControls, Sky } from '@react-three/drei';
+import { Sky } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import type { MapData } from '@uav/shared';
+import type { ReactNode } from 'react';
 import { Buildings } from './Buildings.tsx';
 import { Ground } from './Ground.tsx';
 import { PALETTE } from './palette.ts';
@@ -15,10 +16,12 @@ const SHADOW_EXTENT = 600;
 interface Props {
   map: MapData;
   showRoutes: boolean;
+  /** Camera controls, UAVs... */
+  children?: ReactNode;
 }
 
-/** 3D map scene with a free camera to inspect the layout (map view mode) */
-export function MapScene({ map, showRoutes }: Props) {
+/** 3D map scene shared by the map preview and the play screen */
+export function MapScene({ map, showRoutes, children }: Props) {
   return (
     <Canvas shadows dpr={[1, 2]} camera={{ position: [-420, 260, 620], fov: 55, near: 0.5, far: 4000 }}>
       <color attach="background" args={[PALETTE.sky]} />
@@ -46,7 +49,7 @@ export function MapScene({ map, showRoutes }: Props) {
       <PowerLines map={map} />
       {showRoutes && <Routes map={map} />}
 
-      <OrbitControls makeDefault target={[0, 20, 0]} maxPolarAngle={Math.PI / 2.05} minDistance={10} maxDistance={1600} />
+      {children}
     </Canvas>
   );
 }
