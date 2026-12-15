@@ -8,6 +8,7 @@ import { EndScreen } from '@/play/EndScreen';
 import { Hud } from '@/play/Hud';
 import { KeyLegend } from '@/play/KeyLegend';
 import { Minimap } from '@/play/Minimap';
+import { PickUavOverlay } from '@/play/PickUavOverlay';
 import { usePlayStore } from '@/play/playStore';
 import { useMockFlight } from '@/play/useMockFlight';
 import { useAuthStore } from '@/stores/authStore';
@@ -44,6 +45,8 @@ export function PlayPage() {
   if (myRoom.error) return <ErrorMessage error={myRoom.error} />;
   if (!room || room.id !== roomId) return <Navigate to="/lobby" replace />;
 
+  const hasUav = room.members.some((m) => m.userId === userId && m.uavId);
+
   return (
     <div className="relative h-full bg-slate-950">
       <Suspense fallback={<Loading />}>
@@ -59,6 +62,7 @@ export function PlayPage() {
       <div className="absolute bottom-4 right-4">
         <Minimap uavs={uavs} />
       </div>
+      {!hasUav && <PickUavOverlay roomId={room.id} onLeave={() => leave.mutate()} />}
       {me && (me.status === 'crashed' || me.status === 'battery_dead') && <EndScreen uav={me} onLeave={() => leave.mutate()} />}
     </div>
   );
