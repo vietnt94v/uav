@@ -114,4 +114,15 @@ describe('rooms', () => {
     assert.equal((await api.request('DELETE', `/rooms/${room.id}`, { token: other.token })).status, 403);
     assert.equal((await api.request('GET', '/rooms/not-a-uuid', { token: host.token })).status, 400);
   });
+
+  it('limits join attempts to 10 per minute per user', async () => {
+    const guesser = await api.register('guesser');
+    for (let i = 0; i < 10; i++) {
+      const res = await api.request('POST', '/rooms/join', { token: guesser.token, body: { code: 'ZZZZZZ' } });
+      assert.equal(res.status, 404);
+    }
+    const blocked = await api.request('POST', '/rooms/join', { token: guesser.token, body: { code: 'ZZZZZZ' } });
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.body.error.code, 'TOO_MANY_REQUESTS');
+  });
 });

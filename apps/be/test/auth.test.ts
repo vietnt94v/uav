@@ -63,4 +63,14 @@ describe('auth', () => {
     const afterLogout = await api.request('POST', '/auth/refresh', { body: { refreshToken: r1.body.refreshToken } });
     assert.equal(afterLogout.status, 401);
   });
+
+  it('limits login attempts to 10 per minute per username', async () => {
+    await api.register('target');
+    for (let i = 0; i < 10; i++) {
+      const res = await api.request('POST', '/auth/login', { body: { username: 'target', password: 'wrong' } });
+      assert.equal(res.status, 401);
+    }
+    const blocked = await api.request('POST', '/auth/login', { body: { username: 'target', password: 'wrong' } });
+    assert.equal(blocked.status, 429);
+  });
 });

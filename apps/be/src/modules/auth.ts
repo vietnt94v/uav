@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Db } from '../db.ts';
 import { conflict, notFound, unauthorized } from '../lib/errors.ts';
 import { hashPassword, verifyPassword } from '../lib/password.ts';
+import { rateLimiter } from '../lib/rateLimit.ts';
 import { type AccessTokens, hashRefreshToken, newRefreshToken } from '../lib/tokens.ts';
 import { parse } from '../lib/validate.ts';
 import { currentUserId } from '../middleware/auth.ts';
@@ -56,6 +57,8 @@ interface AuthDeps {
 
 export function authRouter({ db, tokens, refreshTokenDays, auth }: AuthDeps): Router {
   const router = Router();
+  // Slow down password guessing: per client IP + username
+  const limitLogin = rateLimiter(10, 60_000);
 
   /** Issue a new token pair for the user. */
   async function issueTokens(userId: string) {
@@ -85,6 +88,7 @@ export function authRouter({ db, tokens, refreshTokenDays, auth }: AuthDeps): Ro
 
   router.post('/auth/login', async (req, res) => {
     const body = parse(loginSchema, req.body);
+    limitLogin(`${req.ip}:${body.username.toLowerCase()}`);
     const { rows } = await db.query<UserRow & { password_hash: string }>(
       'SELECT id, username, display_name, created_at, password_hash FROM users WHERE lower(username) = lower($1)',
       [body.username],

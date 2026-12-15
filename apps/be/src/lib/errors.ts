@@ -18,3 +18,5 @@ export const unauthorized = (message = 'Not logged in or invalid token'): HttpEr
 export const forbidden = (code: string, message: string): HttpError => new HttpError(403, code, message);
 export const notFound = (what: string): HttpError => new HttpError(404, 'NOT_FOUND', `${what} not found`);
 export const conflict = (code: string, message: string): HttpError => new HttpError(409, code, message);
+export const tooManyRequests = (): HttpError =>
+  new HttpError(429, 'TOO_MANY_REQUESTS', 'Too many attempts, try again in a minute');

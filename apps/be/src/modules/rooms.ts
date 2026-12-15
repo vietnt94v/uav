@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { MapData, Route, Vec3 } from '@uav/shared';
 import { type Db, type Queryable, withTransaction } from '../db.ts';
 import { conflict, forbidden, notFound } from '../lib/errors.ts';
+import { rateLimiter } from '../lib/rateLimit.ts';
 import { generateRoomCode } from '../lib/roomCode.ts';
 import { parse } from '../lib/validate.ts';
 import { currentUserId } from '../middleware/auth.ts';
@@ -164,6 +165,8 @@ export async function roomDetail(db: Queryable, roomId: string) {
 export function roomsRouter(db: Db, auth: RequestHandler): Router {
   const router = Router();
   router.use(['/rooms', '/me/room'], auth);
+  // Invite codes are the only key to a room, so limit guessing
+  const limitJoin = rateLimiter(10, 60_000);
 
   /** My current room (null if none). The FE uses it on page reload. */
   router.get('/me/room', async (req, res) => {
@@ -213,6 +216,7 @@ export function roomsRouter(db: Db, auth: RequestHandler): Router {
   /** Join a room by invite code. */
   router.post('/rooms/join', async (req, res) => {
     const userId = currentUserId(req);
+    limitJoin(userId);
     const code = parse(joinSchema, req.body).code.toUpperCase();
     const roomId = await withTransaction(db, async (tx) => {
       const { rows } = await tx.query<{ id: string }>('SELECT id FROM rooms WHERE code = $1', [code]);
