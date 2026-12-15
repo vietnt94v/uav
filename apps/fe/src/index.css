@@ -5,6 +5,22 @@ body,
 #root {
   height: 100%;
   margin: 0;
-  overflow: hidden;
   background: #0b1220;
+  color: #e2e8f0;
+}
+
+/* Small set of reusable classes so pages stay short */
+@layer components {
+  .btn {
+    @apply rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply rounded-md bg-slate-700 px-4 py-2 text-sm font-medium text-slate-100 hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .input {
+    @apply w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-100 outline-none focus:border-sky-500;
+  }
+  .card {
+    @apply rounded-lg border border-slate-700 bg-slate-900 p-4;
+  }
 }

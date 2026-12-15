@@ -4,4 +4,6 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Resolve the `@/` alias from tsconfig.json paths
+  resolve: { tsconfigPaths: true },
 });

@@ -1,4 +1,5 @@
 export * from './types.ts';
+export * from './api.ts';
 export * from './terrain.ts';
 export * from './collision.ts';
 export * from './random.ts';

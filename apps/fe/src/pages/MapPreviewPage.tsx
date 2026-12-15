@@ -1,6 +1,7 @@
+import { OrbitControls } from '@react-three/drei';
 import { useState } from 'react';
 import { cityFoothill } from '@uav/shared';
-import { MapScene } from './scene/MapScene.tsx';
+import { MapScene } from '@/scene/MapScene';
 
 const LEGEND: { color: string; label: string }[] = [
   { color: '#f0a030', label: 'Launch pads (5)' },
@@ -8,13 +9,15 @@ const LEGEND: { color: string; label: string }[] = [
   { color: '#ff4fa3', label: 'Bot routes' },
 ];
 
-export function App() {
+export function MapPreviewPage() {
   const [showRoutes, setShowRoutes] = useState(true);
   const map = cityFoothill;
 
   return (
-    <div className="relative h-full w-full">
-      <MapScene map={map} showRoutes={showRoutes} />
+    <div className="relative h-[calc(100vh-8rem)] overflow-hidden rounded-lg">
+      <MapScene map={map} showRoutes={showRoutes}>
+        <OrbitControls makeDefault target={[0, 20, 0]} maxPolarAngle={Math.PI / 2.05} minDistance={10} maxDistance={1600} />
+      </MapScene>
 
       <div className="pointer-events-none absolute left-4 top-4 w-72 rounded-lg bg-slate-900/75 p-4 text-sm text-slate-100 shadow-lg backdrop-blur">
         <h1 className="text-base font-semibold">{map.name}</h1>
