@@ -24,7 +24,7 @@ export const usePlayStore = create<PlayState>()((set) => ({
         yaw: u.yaw,
         speed: 0,
         battery: u.battery,
-        status: u.controller === 'bot' ? 'flying' : 'idle',
+        status: u.controller === 'bot' ? 'flying' : u.status, // keeps 'fallen' for players who left
         crashReason: null,
         routeId: u.routeId,
         waypoint: 1,
