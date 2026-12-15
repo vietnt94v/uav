@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Room } from '@uav/shared';
 import { Suspense, lazy, useEffect } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import { ErrorMessage, Loading } from '@/components/States';
@@ -8,6 +9,7 @@ import { EndScreen } from '@/play/EndScreen';
 import { Hud } from '@/play/Hud';
 import { KeyLegend } from '@/play/KeyLegend';
 import { Minimap } from '@/play/Minimap';
+import { PickUav } from '@/play/PickUav';
 import { usePlayStore } from '@/play/playStore';
 import { useMockFlight } from '@/play/useMockFlight';
 import { useAuthStore } from '@/stores/authStore';
@@ -35,6 +37,11 @@ export function PlayPage() {
     },
   });
 
+  const pick = useMutation({
+    mutationFn: (modelId: string) => api<Room>(`/rooms/${roomId}/pick`, { method: 'POST', body: { modelId } }),
+    onSuccess: (room) => queryClient.setQueryData(myRoomKey, room),
+  });
+
   useEffect(() => {
     if (room) init(room, userId);
   }, [room, userId, init]);
@@ -59,7 +66,11 @@ export function PlayPage() {
       <div className="absolute bottom-4 right-4">
         <Minimap uavs={uavs} />
       </div>
-      {me && (me.status === 'crashed' || me.status === 'battery_dead') && <EndScreen uav={me} onLeave={() => leave.mutate()} />}
+      {/* Joined after the start: pick a UAV (a player who left keeps the fallen one) */}
+      {!room.uavs.some((u) => u.userId === userId) && (
+        <PickUav onPick={pick.mutate} onLeave={() => leave.mutate()} disabled={pick.isPending} />
+      )}
+      {me && ['crashed', 'battery_dead', 'fallen'].includes(me.status) && <EndScreen uav={me} onLeave={() => leave.mutate()} />}
     </div>
   );
 }

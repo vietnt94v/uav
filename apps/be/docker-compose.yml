@@ -6,13 +6,13 @@ services:
       POSTGRES_PASSWORD: uav
       POSTGRES_DB: uav
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432' # only this machine, not the LAN
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
   adminer:
     image: adminer
     ports:
-      - '8080:8080'
+      - '127.0.0.1:8080:8080'
 volumes:
   pgdata:

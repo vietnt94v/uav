@@ -28,7 +28,10 @@ export const PlayView = memo(function PlayView() {
 /** One UAV. Moves smoothly between simulation ticks; the camera follows mine. */
 function Drone({ id }: { id: string }) {
   const ref = useRef<Group>(null);
-  const [start] = useState(() => getUav(id));
+  const [start] = useState(() => getUav(id)); // starting position only
+  // A bot UAV becomes mine when I pick it mid-match, so read these from the store
+  const isMe = usePlayStore((s) => s.uavs.find((u) => u.id === id)?.isMe);
+  const model = usePlayStore((s) => s.uavs.find((u) => u.id === id)?.model);
 
   useFrame(({ camera }, dt) => {
     const uav = getUav(id);
@@ -48,9 +51,9 @@ function Drone({ id }: { id: string }) {
     }
   });
 
-  if (!start) return null;
-  const r = start.model.colliderRadius;
-  const color = start.isMe ? '#38bdf8' : '#ff4fa3';
+  if (!start || !model) return null;
+  const r = model.colliderRadius;
+  const color = isMe ? '#38bdf8' : '#ff4fa3';
   return (
     <group ref={ref} position={[start.x, start.y, start.z]} rotation={[0, start.yaw, 0]}>
       <mesh position={[0, r * 0.4, 0]} castShadow>

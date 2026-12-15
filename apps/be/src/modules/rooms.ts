@@ -262,6 +262,10 @@ export function roomsRouter(db: Db, auth: RequestHandler): Router {
         return;
       }
 
+      // Leaving a match counts as elimination: no second UAV in the same room
+      const played = await tx.query('SELECT 1 FROM uavs WHERE room_id = $1 AND user_id = $2', [id, userId]);
+      if (played.rowCount) throw conflict('ELIMINATED', 'You left this match, your UAV has fallen');
+
       const { rows } = await tx.query<UavRow>(
         `SELECT * FROM uavs WHERE room_id = $1 AND controller = 'bot' AND status IN ('idle', 'flying')
          ORDER BY code LIMIT 1 FOR UPDATE`,

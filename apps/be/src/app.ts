@@ -3,6 +3,7 @@ import type { Db } from './db.ts';
 import type { AccessTokens } from './lib/tokens.ts';
 import { requireAuth } from './middleware/auth.ts';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.ts';
+import { rateLimit } from './middleware/rateLimit.ts';
 import { authRouter } from './modules/auth.ts';
 import { catalogRouter } from './modules/catalog.ts';
 import { flightsRouter } from './modules/flights.ts';
@@ -33,6 +34,8 @@ export function createApp({ db, tokens, refreshTokenDays }: AppDeps): Express {
   });
 
   const auth = requireAuth(tokens);
+  // Endpoints that check a secret (password, invite code): limit guessing
+  app.use(['/auth/login', '/auth/register', '/rooms/join'], rateLimit(20));
 
   app.get('/health', async (_req, res) => {
     await db.query('SELECT 1');

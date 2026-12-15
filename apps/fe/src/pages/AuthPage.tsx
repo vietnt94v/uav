@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import type { AuthResponse } from '@uav/shared';
 import { type FormEvent, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -16,6 +16,8 @@ function validate(mode: 'login' | 'register', username: string, password: string
 /** Login and register share one form; register only adds a display name. */
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const navigate = useNavigate();
+  // Page that sent the user here (set by RequireAuth), e.g. /rooms/ABC123
+  const from: string = useLocation().state?.from ?? '/';
   const loggedIn = useAuthStore((s) => s.accessToken !== null);
   const login = useAuthStore((s) => s.login);
   const [username, setUsername] = useState('');
@@ -31,11 +33,11 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       }),
     onSuccess: (res) => {
       login(res);
-      navigate('/');
+      navigate(from, { replace: true });
     },
   });
 
-  if (loggedIn) return <Navigate to="/" replace />;
+  if (loggedIn) return <Navigate to={from} replace />;
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -71,7 +73,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </button>
         <p className="text-center text-sm text-slate-400">
           {isLogin ? 'No account? ' : 'Have an account? '}
-          <Link to={isLogin ? '/register' : '/login'} className="text-sky-400 hover:underline">
+          <Link to={isLogin ? '/register' : '/login'} state={{ from }} className="text-sky-400 hover:underline">
             {isLogin ? 'Register' : 'Log in'}
           </Link>
         </p>
